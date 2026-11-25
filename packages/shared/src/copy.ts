@@ -1,0 +1,213 @@
+/**
+ * Every user-facing string, in two voices: `dad` (Muscle Dad persona) and `plain`.
+ * Functional screens (timezone, export, delete account, precise errors) use `getCopy('plain')`.
+ *
+ * Rules: supportive first; no body/ability shaming, guilt trips or profanity; real numbers always
+ * sit beside the joke; typographic apostrophes (’) only; sentence case.
+ * The brand name lives in APP_NAME, not here, so plain copy never says "Dad".
+ */
+import type { Verdict } from './verdicts.js';
+
+export type Voice = 'dad' | 'plain';
+
+type Variant = string | ((args: never) => string);
+
+function e<T extends Variant>(dad: T, plain: T): { dad: T; plain: T } {
+  return { dad, plain };
+}
+
+/** "Chest", "Chest and Back", "Chest, Back and Core". */
+export function listJoin(items: readonly string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+}
+
+const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
+
+type Muscles = { muscles: readonly string[] };
+type Progress = { count: number; total: number };
+
+export const catalog = {
+  // Verdicts
+  verdictOnTrack: e('Dad is proud', 'On track'),
+  verdictSlipping: e('Dad noticed', 'Slipping'),
+  verdictMissed: e('Dad is disappointed', 'Missed too often'),
+  verdictNotInPlan: e('Dad wasn’t told about this one', 'Not in your plan'),
+  verdictNoData: e('Dad’s still watching', 'No data yet'),
+
+  // Today
+  restDay: e('Rest day. Dad says hydrate.', 'Rest day.'),
+  allDoneToday: e('That’s my champ.', 'Everything done today.'),
+  progressToday: e(
+    ({ count, total }: Progress) =>
+      count === 0
+        ? `0 of ${total} done. Dad’s got snacks.`
+        : `${count} of ${total} done. Keep going, champ.`,
+    ({ count, total }: Progress) => `${count} of ${total} done`,
+  ),
+  markAllDone: e('Done with everything', 'Done with everything'),
+  excuseToday: e('Excuse today', 'Excuse today'),
+  unexcuseToday: e('I’m back, undo excuse', 'Undo excuse'),
+  excusedToday: e(
+    'Excused. Dad hopes you feel better soon.',
+    'Today is excused. It won’t count in stats.',
+  ),
+  emptyPlan: e('Dad needs to know your plan first.', 'Set up your weekly plan to get started.'),
+  emptyPlanAction: e('Tell Dad the plan', 'Set up plan'),
+  unplannedExtras: e(
+    'Bonus round. Dad didn’t ask, but he’s impressed.',
+    'Extra muscles logged today.',
+  ),
+  installBannerTitle: e('Put Dad on your home screen', 'Install the app'),
+  installBannerBody: e(
+    'Opens faster, works offline, and Dad can send reminders.',
+    'Opens faster, works offline and can send reminders.',
+  ),
+
+  // Sync and connectivity
+  wakingServer: e(
+    'Dad’s waking up. Give him a minute.',
+    'Connecting to the server. This can take a minute.',
+  ),
+  offline: e(
+    'No signal. Dad will remember this for you.',
+    'Offline. Changes will sync when you’re back online.',
+  ),
+  synced: e('Dad’s got it.', 'Synced.'),
+  syncPending: e(
+    ({ count }: { count: number }) =>
+      `${plural(count, 'change')} waiting. Dad’s holding onto them.`,
+    ({ count }: { count: number }) => `${plural(count, 'change')} waiting to sync`,
+  ),
+  syncFailed: e(
+    ({ count }: { count: number }) =>
+      `${plural(count, 'change')} couldn’t be saved. Dad needs you to look.`,
+    ({ count }: { count: number }) => `${plural(count, 'change')} couldn’t be saved`,
+  ),
+  loadFailed: e('Dad couldn’t load this. Try again?', 'Couldn’t load this. Try again.'),
+  retry: e('Try again', 'Try again'),
+
+  // Calendar
+  calendarTitle: e('Calendar', 'Calendar'),
+  dayExcused: e('Excused. Doesn’t count, Dad promises.', 'Excused. Not counted in stats.'),
+  dayRest: e('Rest day. Feet up.', 'Rest day'),
+  clearDay: e('Clear', 'Clear'),
+  excuseDay: e('Excuse day', 'Excuse day'),
+  unexcuseDay: e('Undo excuse', 'Undo excuse'),
+  earlierWeeks: e('Earlier weeks', 'Earlier weeks'),
+  laterWeeks: e('Later weeks', 'Later weeks'),
+
+  // Insights
+  insightsTitle: e('Insights', 'Insights'),
+  needsAttention: e('Needs attention', 'Needs attention'),
+  goingWell: e('Going well', 'Going well'),
+  planGaps: e('Plan gaps', 'Plan gaps'),
+  needsAttentionEmpty: e('Nothing needs attention. Dad is beaming.', 'Nothing needs attention.'),
+  goingWellEmpty: e('Nothing on track yet. Dad believes in you.', 'Nothing on track yet.'),
+  planGapsNone: e('No gaps. Dad approves of this plan.', 'No plan gaps.'),
+  planGapNotPlanned: e(
+    ({ muscles }: Muscles) => `Dad hasn’t seen these in your plan: ${listJoin(muscles)}.`,
+    ({ muscles }: Muscles) => `Not planned: ${listJoin(muscles)}.`,
+  ),
+  planGapOnce: e(
+    ({ muscles }: Muscles) =>
+      `Only once a week: ${listJoin(muscles)}. Miss one session and it’s a week off.`,
+    ({ muscles }: Muscles) =>
+      `Planned once a week: ${listJoin(muscles)}. One missed session means a week without it.`,
+  ),
+  streak: e(
+    ({ streak }: { streak: number }) =>
+      streak === 0 ? '0-day streak. Dad’s patient.' : `${streak}-day streak. Dad’s counting.`,
+    ({ streak }: { streak: number }) => `${streak}-day streak`,
+  ),
+  insightsNoData: e(
+    'Dad needs a few logged days before he can judge.',
+    'Not enough data yet. Log a few days first.',
+  ),
+  weeklyCompletion: e('Last 4 weeks', 'Last 4 weeks'),
+
+  // Plan
+  planTitle: e('Plan', 'Plan'),
+  planNote: e(
+    'Changes apply from today onward. Dad never rewrites history: past stats keep the plan you had then.',
+    'Changes apply from today onward. Past stats keep the plan you had then.',
+  ),
+  planSaved: e('Plan saved. Dad’s on it.', 'Plan saved.'),
+  planHistory: e('Plan history', 'Plan history'),
+  restDayChip: e('Rest day', 'Rest day'),
+
+  // Auth and onboarding
+  loginTitle: e('Welcome back, champ.', 'Log in'),
+  registerTitle: e('Dad’s been waiting for you.', 'Create account'),
+  onboardingIntro: e(
+    'Tell Dad which muscles you train each day. He’ll keep an eye on the rest.',
+    'Set which muscles you train each weekday, log what you did, and see what you’re missing.',
+  ),
+
+  // Notifications
+  reminderTitle: e('Dad here', 'Today’s workout'),
+  reminderBody: e(
+    ({ muscles }: Muscles) =>
+      `${listJoin(muscles)} ${muscles.length === 1 ? 'is' : 'are'} on the schedule today, champ.`,
+    ({ muscles }: Muscles) => `Planned today: ${listJoin(muscles)}.`,
+  ),
+  neglectTitle: e('Dad noticed', 'Neglected muscle'),
+  neglectBody: e(
+    ({ muscle, days }: { muscle: string; days: number }) =>
+      `Your ${muscle.toLowerCase()} has been missing for ${plural(days, 'day')}. Dad noticed.`,
+    ({ muscle, days }: { muscle: string; days: number }) =>
+      `${muscle} hasn’t been trained for ${plural(days, 'day')}.`,
+  ),
+  testNotificationTitle: e('Dad here', 'Test notification'),
+  testNotificationBody: e('Testing, testing. Dad can reach you.', 'Notifications are working.'),
+  remindersOn: e('Reminders on. Dad will check in.', 'Reminders on.'),
+  remindersDenied: e(
+    'Notifications are blocked. Allow them in your browser settings and Dad can check in.',
+    'Notifications are blocked. Allow them in your browser settings to get reminders.',
+  ),
+  remindersUnsupported: e(
+    'This browser can’t do push notifications.',
+    'This browser doesn’t support push notifications.',
+  ),
+  iosInstallGuide: e(
+    'Tap Share, then Add to Home Screen. Dad will be right there.',
+    'Tap Share, then Add to Home Screen.',
+  ),
+  iosInstallForPush: e(
+    'On iPhone, Dad can only send reminders from the installed app. Tap Share, then Add to Home Screen.',
+    'On iPhone, reminders need the installed app. Tap Share, then Add to Home Screen.',
+  ),
+
+  // App shell
+  updateAvailable: e('New version available. Dad brought snacks.', 'New version available.'),
+  reload: e('Reload', 'Reload'),
+  notFound: e('Dad looked everywhere. This page isn’t here.', 'Page not found.'),
+  genericError: e('Something went wrong. Dad’s looking into it.', 'Something went wrong.'),
+} as const;
+
+type Catalog = typeof catalog;
+export type CopyKey = keyof Catalog;
+export type Copy = { [K in CopyKey]: Catalog[K]['dad'] };
+
+const cache: Partial<Record<Voice, Copy>> = {};
+
+export function getCopy(voice: Voice): Copy {
+  const cached = cache[voice];
+  if (cached) return cached;
+  const out = {} as Record<string, unknown>;
+  for (const [key, entry] of Object.entries(catalog)) out[key] = entry[voice];
+  cache[voice] = out as Copy;
+  return out as Copy;
+}
+
+const VERDICT_KEYS: Record<Verdict, CopyKey> = {
+  on_track: 'verdictOnTrack',
+  slipping: 'verdictSlipping',
+  missed: 'verdictMissed',
+  not_in_plan: 'verdictNotInPlan',
+  no_data: 'verdictNoData',
+};
+
+export function verdictLabel(verdict: Verdict, voice: Voice): string {
+  return getCopy(voice)[VERDICT_KEYS[verdict]] as string;
+}
