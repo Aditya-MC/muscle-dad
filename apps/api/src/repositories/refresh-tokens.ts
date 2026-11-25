@@ -11,8 +11,23 @@ export function createRefreshTokensRepo(db: Db) {
       tokenHash: string;
       familyId: string;
       expiresAt: Date;
-    }): Promise<void> {
-      await db.insert(refreshTokens).values(input);
+    }): Promise<string> {
+      const [row] = await db
+        .insert(refreshTokens)
+        .values(input)
+        .returning({ id: refreshTokens.id });
+      if (!row) throw new Error('refresh token insert returned nothing');
+      return row.id;
+    },
+    async findById(id: string): Promise<RefreshTokenRow | undefined> {
+      const [row] = await db.select().from(refreshTokens).where(eq(refreshTokens.id, id)).limit(1);
+      return row;
+    },
+    async setReplacedBy(id: string, successorId: string): Promise<void> {
+      await db
+        .update(refreshTokens)
+        .set({ replacedBy: successorId })
+        .where(eq(refreshTokens.id, id));
     },
     async findByHash(tokenHash: string): Promise<RefreshTokenRow | undefined> {
       const [row] = await db

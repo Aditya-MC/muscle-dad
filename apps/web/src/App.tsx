@@ -49,11 +49,14 @@ function RequireAuth({ children }: { children: ReactNode }) {
 
 function GuestOnly({ children }: { children: ReactNode }) {
   const { status } = useAuth();
+  const location = useLocation();
+  // Where RequireAuth bounced us from (e.g. a deep link opened before the session was restored).
+  const from = (location.state as { from?: string } | null)?.from;
   // Pinned on first sight: re-renders during the route transition must not change the target.
   const target = useRef<string | null>(null);
   if (status === 'loading') return <Splash />;
   if (status === 'authenticated') {
-    target.current ??= postAuthRedirect.peek() ?? '/today';
+    target.current ??= postAuthRedirect.peek() ?? from ?? '/today';
     return <Navigate to={target.current} replace />;
   }
   return <Suspense fallback={<Splash />}>{children}</Suspense>;
@@ -79,8 +82,15 @@ function SyncToasts() {
     const onMessage = (event: MessageEvent<{ type?: string }>) => {
       if (event.data?.type === SW_MESSAGES.replayOutbox) void outbox.flush();
     };
+    // Responses fetched before the SW took control were never runtime-cached; refetch once it
+    // controls the page so Today/Calendar have data if the connection drops right after.
+    const onControllerChange = () => void queryClient.refetchQueries({ type: 'active' });
     navigator.serviceWorker.addEventListener('message', onMessage);
-    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+    navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+    return () => {
+      navigator.serviceWorker.removeEventListener('message', onMessage);
+      navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+    };
   }, []);
   return null;
 }

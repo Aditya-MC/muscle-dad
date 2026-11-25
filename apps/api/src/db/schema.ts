@@ -38,6 +38,8 @@ export const refreshTokens = pgTable(
     tokenHash: text('token_hash').notNull().unique(),
     /** All tokens from one login share a family; reuse of a rotated token revokes the family. */
     familyId: uuid('family_id').notNull(),
+    /** The token this one was rotated into (lets a client that lost that response recover). */
+    replacedBy: uuid('replaced_by'),
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     revokedAt: timestamp('revoked_at', { withTimezone: true }),
     createdAt: createdAt(),

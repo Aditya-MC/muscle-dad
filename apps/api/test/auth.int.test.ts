@@ -161,29 +161,43 @@ describe('access tokens', () => {
 });
 
 describe('refresh token rotation (acceptance 8)', () => {
-  it('rotates on every refresh and rejects the old token', async () => {
+  it('rotates on every refresh and rejects the old token once its successor was used', async () => {
     const user = await registerUser(ctx.app);
     const r1 = await refresh(user.refresh);
     expect(r1.statusCode).toBe(200);
     const next = refreshCookie(r1);
     expect(next).toBeTruthy();
     expect(next).not.toBe(user.refresh);
+    // The client uses the new token...
+    const r2 = await refresh(next);
+    expect(r2.statusCode).toBe(200);
+    // ...so the original one is now plain reuse. Within the grace window it's rejected without
+    // killing the live session (two tabs racing).
+    expect((await refresh(user.refresh)).statusCode).toBe(401);
+    expect((await refresh(refreshCookie(r2))).statusCode).toBe(200);
+  });
 
-    const reused = await refresh(user.refresh);
-    expect(reused.statusCode).toBe(401);
-    // Within the grace window a stale token doesn't kill the live session (two-tab race).
-    expect((await refresh(next)).statusCode).toBe(200);
+  it('recovers when a refresh response was lost (successor never used)', async () => {
+    const user = await registerUser(ctx.app);
+    const lost = refreshCookie(await refresh(user.refresh)); // response never reached the client
+    const again = await refresh(user.refresh);
+    expect(again.statusCode).toBe(200);
+    const live = refreshCookie(again);
+    // The lost token is dead now; the recovered session works.
+    expect((await refresh(lost)).statusCode).toBe(401);
+    expect((await refresh(live)).statusCode).toBe(200);
   });
 
   it('revokes the whole family when a rotated token is reused later (theft)', async () => {
     const user = await registerUser(ctx.app);
     const r1 = await refresh(user.refresh);
-    const live = refreshCookie(r1);
+    const r2 = await refresh(refreshCookie(r1)); // legit client keeps rotating
+    const live = refreshCookie(r2);
     await ctx.handle.pool.query(
       `update refresh_tokens set revoked_at = now() - interval '5 minutes' where revoked_at is not null`,
     );
-    expect((await refresh(user.refresh)).statusCode).toBe(401);
-    expect((await refresh(live)).statusCode).toBe(401);
+    expect((await refresh(user.refresh)).statusCode).toBe(401); // stolen old token
+    expect((await refresh(live)).statusCode).toBe(401); // family revoked
   });
 
   it('rejects missing, unknown and expired tokens', async () => {

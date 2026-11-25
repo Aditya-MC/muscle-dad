@@ -1,6 +1,6 @@
 /// <reference types="vitest/config" />
 import { realpathSync } from 'node:fs';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -11,10 +11,39 @@ if (process.platform === 'win32') process.chdir(realpathSync.native(process.cwd(
 
 const LIGHT_BG = '#e8ebee';
 
+/**
+ * Preloads the sign-in chunk in parallel with the entry bundle: for new visitors it's the LCP
+ * screen and would otherwise wait for the entry to download and run first. Signed-in users get
+ * it from the SW precache anyway.
+ */
+function preloadAuthChunk(): Plugin {
+  return {
+    name: 'md-preload-auth-chunk',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, ctx) {
+        const chunk = Object.values(ctx.bundle ?? {}).find(
+          (c) => c.type === 'chunk' && c.facadeModuleId?.includes('features/auth/AuthPages'),
+        );
+        if (!chunk) return [];
+        return [
+          {
+            tag: 'link',
+            attrs: { rel: 'modulepreload', crossorigin: true, href: `/${chunk.fileName}` },
+            injectTo: 'head',
+          },
+        ];
+      },
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    preloadAuthChunk(),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'src/sw',

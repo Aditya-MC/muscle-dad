@@ -3,6 +3,7 @@
   "compilerOptions": {
     "outDir": ".tsbuild/node",
     "tsBuildInfoFile": ".tsbuild/node.tsbuildinfo",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"]
   },
   "include": ["vite.config.ts", "playwright.config.ts", "tailwind.config.ts", "e2e"]

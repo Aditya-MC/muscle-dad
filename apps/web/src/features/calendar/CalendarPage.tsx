@@ -117,7 +117,7 @@ export default function CalendarPage() {
 
       {logs.isPending ? (
         <LoadingRegion label="Loading calendar">
-          <div className="grid grid-cols-7 gap-1.5">
+          <div className="grid grid-cols-7 gap-1">
             {Array.from({ length: 28 }, (_, i) => (
               <Skeleton key={i} className="h-14" />
             ))}
@@ -131,7 +131,7 @@ export default function CalendarPage() {
         />
       ) : (
         <div role="grid" aria-label={`Training calendar ${shortDate(from)} to ${shortDate(to)}`}>
-          <div role="row" className="mb-1 grid grid-cols-7 gap-1.5">
+          <div role="row" className="mb-1 grid grid-cols-7 gap-1">
             {WEEKDAY_SHORT.map((d, i) => (
               <span
                 role="columnheader"
@@ -144,7 +144,7 @@ export default function CalendarPage() {
             ))}
           </div>
           {[0, 1, 2, 3].map((w) => (
-            <div role="row" key={w} className="mb-1.5 grid grid-cols-7 gap-1.5">
+            <div role="row" key={w} className="mb-1.5 grid grid-cols-7 gap-1">
               {logs.data.days.slice(w * 7, w * 7 + 7).map((day) => (
                 <DayCell
                   key={day.date}

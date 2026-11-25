@@ -48,15 +48,20 @@ export function createAuthService(deps: {
   // Verifying against a dummy hash keeps login timing similar for unknown emails.
   const dummyHash = argon2.hash('not-a-real-password', ARGON2_OPTIONS);
 
-  async function issueSession(user: UserRow, familyId: string = randomUUID()): Promise<Session> {
+  async function issueSession(
+    user: UserRow,
+    familyId: string = randomUUID(),
+    predecessorId?: string,
+  ): Promise<Session> {
     const refreshToken = newRefreshToken();
     const refreshExpiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_DAYS * 86_400_000);
-    await refreshTokens.insert({
+    const id = await refreshTokens.insert({
       userId: user.id,
       tokenHash: hashToken(refreshToken),
       familyId,
       expiresAt: refreshExpiresAt,
     });
+    if (predecessorId) await refreshTokens.setReplacedBy(predecessorId, id);
     return {
       accessToken: await signer.signAccess(user.id),
       expiresIn: ACCESS_TOKEN_TTL_SECONDS,
@@ -92,22 +97,42 @@ export function createAuthService(deps: {
       return issueSession(user);
     },
 
-    /** Rotates the refresh token: the presented one is revoked and a new one issued. */
+    /**
+     * Rotates the refresh token: the presented one is revoked and a new one issued.
+     *
+     * Lost-response recovery: if a rotated token comes back and the token it was rotated into
+     * has never been used, the client never received that response (connection dropped
+     * mid-refresh, common on mobile). We rotate again from it instead of logging the user out.
+     * If the successor was already used, this is genuine reuse: outside a short grace window
+     * (two tabs racing) the whole family is revoked.
+     */
     async refresh(token: string | undefined): Promise<Session> {
       if (!token) throw unauthorized('No session');
       const row = await refreshTokens.findByHash(hashToken(token));
       if (!row) throw unauthorized('Session not found');
+      if (row.expiresAt.getTime() <= Date.now()) throw unauthorized('Session expired');
+
       if (row.revokedAt) {
+        const successor = row.replacedBy ? await refreshTokens.findById(row.replacedBy) : undefined;
+        if (
+          successor &&
+          !successor.revokedAt &&
+          (await refreshTokens.revokeIfActive(successor.id))
+        ) {
+          const user = await users.findById(row.userId);
+          if (!user) throw unauthorized('Session not found');
+          return issueSession(user, row.familyId, row.id);
+        }
         if (Date.now() - row.revokedAt.getTime() > REUSE_GRACE_MS) {
           await refreshTokens.revokeFamily(row.familyId);
         }
         throw unauthorized('Session revoked');
       }
-      if (row.expiresAt.getTime() <= Date.now()) throw unauthorized('Session expired');
+
       if (!(await refreshTokens.revokeIfActive(row.id))) throw unauthorized('Session revoked');
       const user = await users.findById(row.userId);
       if (!user) throw unauthorized('Session not found');
-      return issueSession(user, row.familyId);
+      return issueSession(user, row.familyId, row.id);
     },
 
     /** Revokes the whole family so every token from this login stops working. */

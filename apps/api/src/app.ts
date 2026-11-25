@@ -101,8 +101,8 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     global: true,
     max: opts.globalRateLimitMax ?? 300,
     timeWindow: '1 minute',
-    // Health checks and the cron job have their own protection.
-    allowList: (req) => req.url === '/healthz' || req.url === `${API_PREFIX}/healthz`,
+    // Only API calls are limited: static assets (≈40 per page load) and health checks are not.
+    allowList: (req) => !req.url.startsWith('/api/') || req.url === `${API_PREFIX}/healthz`,
   });
   await app.register(authPlugin, { signer: services.signer });
 
@@ -127,7 +127,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
         prefix: '/auth',
         auth: services.auth,
         cookieSecure: env.COOKIE_SECURE,
-        authRateLimitMax: opts.authRateLimitMax ?? 10,
+        authRateLimitMax: opts.authRateLimitMax ?? env.AUTH_RATE_LIMIT_MAX,
       });
       await api.register(meRoutes, { services });
       await api.register(dataRoutes, { services });

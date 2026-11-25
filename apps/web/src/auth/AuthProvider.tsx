@@ -51,7 +51,9 @@ function writeCachedUser(user: User | null): void {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
-  const [status, setStatus] = useState<Status>('loading');
+  // No cached profile = almost certainly signed out: render the login screen immediately and
+  // check the refresh cookie in the background (it still signs you in if a session exists).
+  const [status, setStatus] = useState<Status>(() => (readCachedUser() ? 'loading' : 'anonymous'));
   const [user, setUserState] = useState<User | null>(null);
   const [offlineSession, setOfflineSession] = useState(false);
 

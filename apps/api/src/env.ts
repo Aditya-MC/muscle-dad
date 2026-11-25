@@ -17,6 +17,8 @@ const EnvSchema = z
     DATABASE_URL_UNPOOLED: optionalNonEmpty,
     DATABASE_SSL: z.enum(['require', 'disable']).default('disable'),
     DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(5),
+    /** Login/register requests per minute per IP (refresh gets 3x). Raise only for automated tests. */
+    AUTH_RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(10),
     JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
     CRON_SECRET: z.string().min(24, 'CRON_SECRET must be at least 24 characters'),
     VAPID_PUBLIC_KEY: optionalNonEmpty,

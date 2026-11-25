@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTestApp, type TestContext } from './helpers.js';
 
-const INLINE = "document.documentElement.dataset.theme='light';";
+// CRLF on purpose: the hash must match what browsers compute after normalising to LF.
+const INLINE = "\r\n  document.documentElement.dataset.theme='light';\r\n";
 const INDEX = `<!doctype html><html><head><script>${INLINE}</script></head><body><div id="root"></div><script type="module" src="/assets/index-abc123.js"></script></body></html>`;
 
 let ctx: TestContext;
@@ -41,7 +42,7 @@ describe('single-origin web serving (acceptance 17)', () => {
     const csp = String(
       (await ctx.app.inject({ method: 'GET', url: '/today' })).headers['content-security-policy'],
     );
-    const hash = createHash('sha256').update(INLINE).digest('base64');
+    const hash = createHash('sha256').update(INLINE.replace(/\r\n/g, '\n')).digest('base64');
     expect(csp).toContain(`script-src 'self' 'sha256-${hash}'`);
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).not.toContain('unsafe-eval');

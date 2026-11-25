@@ -24,7 +24,8 @@ export function resolveWebDist(configured: string | undefined): string | null {
 export function inlineScriptHashes(html: string): string[] {
   const hashes: string[] = [];
   for (const m of html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)) {
-    const body = m[1] ?? '';
+    // Browsers normalise CRLF to LF before hashing (HTML parsing), so must we.
+    const body = (m[1] ?? '').replace(/\r\n?/g, '\n');
     if (body.trim()) hashes.push(`'sha256-${createHash('sha256').update(body).digest('base64')}'`);
   }
   return hashes;

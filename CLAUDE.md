@@ -20,7 +20,16 @@ pnpm db:generate             # drizzle-kit: generate SQL migration from apps/api
 pnpm db:migrate              # apply migrations (uses DATABASE_URL_UNPOOLED, advisory lock)
 pnpm icons | pnpm splash     # regenerate PWA icons / iOS splash screens from assets/mascot.svg
 pnpm vapid:generate          # print a new VAPID key pair for Web Push
+pnpm db:embedded             # Postgres without Docker on :5433 (data in ./.pg-dev)
+pnpm check:bundle            # initial JS budget (<= 150 KB gzip), run after pnpm build
+pnpm lhci                    # Lighthouse CI (mobile) against the built app; needs DATABASE_URL
 ```
+
+E2E (`pnpm test:e2e`) runs Playwright against the **production build** served by the API on
+:3100. Run `pnpm build` first. It needs Postgres at `E2E_DATABASE_URL` (default: the embedded dev
+DB on :5433). Projects: `mobile-chrome` and `mobile-safari`. WebKit doesn't run on some Windows
+hosts (missing `javascriptcore.dll`), so use `--project=mobile-chrome` locally; CI runs both.
+Tests tagged `@chromium-only` (service worker, CDP installability) skip WebKit.
 
 Single package: `pnpm --filter @muscle-dad/api test`, or run `pnpm vitest run path/to/file` inside a package.
 
@@ -82,6 +91,22 @@ docs/             deployment.md, offline.md, pwa-testing.md
   otherwise creates a new version effective today. History is never rewritten.
 - Day log upsert is idempotent and last-write-wins per date (client `clientUpdatedAt`, compared
   against the stored `updated_at`).
+
+## Gotchas (learned the hard way)
+
+- **Refresh tokens rotate on every use.** All client refreshes must go through the single-flight
+  `refreshSession()` in `apps/web/src/lib/api.ts`. The server recovers from a lost refresh
+  response: a rotated token whose successor was never used can rotate again (`replaced_by`).
+- **CSP hashes the inline theme script** in `index.html` at server start (`plugins/web.ts`). Line
+  endings are normalised before hashing; keep that script tiny and static.
+- **Rate limiting applies to `/api/*` only.** Static assets and `/healthz` are exempt. Tests and
+  e2e raise `AUTH_RATE_LIMIT_MAX`.
+- **StrictMode double-invokes effects.** `BottomSheet`'s history entry and the post-auth
+  redirect (`auth/redirect.ts`, read with `peek()` during render) are written to survive it.
+- **Windows:** a lowercase drive letter in the cwd loads React twice in Vitest; `vite.config.ts`
+  normalises the cwd.
+- Responses fetched before the service worker controls the page aren't runtime-cached; the app
+  refetches active queries on `controllerchange`.
 
 ## Reminders
 

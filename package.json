@@ -23,7 +23,9 @@
     "splash": "node scripts/splash.mjs",
     "vapid:generate": "node scripts/vapid-generate.mjs",
     "prepare": "husky",
-    "db:embedded": "node scripts/dev-db.mjs"
+    "db:embedded": "node scripts/dev-db.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "lhci": "npx --yes @lhci/cli@0.14.0 autorun"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs}": [
