@@ -18,6 +18,7 @@ import { registerErrorHandling } from './plugins/errors.js';
 import { authRoutes } from './routes/auth.js';
 import { dataRoutes } from './routes/data.js';
 import { meRoutes } from './routes/me.js';
+import { statsRoutes } from './routes/stats.js';
 
 export interface AppOptions {
   env: Env;
@@ -115,6 +116,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       });
       await api.register(meRoutes, { services });
       await api.register(dataRoutes, { services });
+      await api.register(statsRoutes, { services });
     },
     { prefix: API_PREFIX },
   );
