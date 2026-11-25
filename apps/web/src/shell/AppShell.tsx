@@ -1,10 +1,12 @@
-import { Suspense, type ComponentType, type SVGProps } from 'react';
+import { Suspense, useEffect, type ComponentType, type SVGProps } from 'react';
 import { NavLink, Outlet, ScrollRestoration } from 'react-router-dom';
 import { Mascot } from '../components/Mascot';
 import { Skeleton, LoadingRegion } from '../components/ui';
 import { cx } from '../lib/cx';
 import { StatusBar } from './StatusBar';
 import { useAppBadge } from './useAppBadge';
+import { resyncPushSubscription } from '../lib/push';
+import { SW_MESSAGES } from '../lib/sw-constants';
 import { CalendarIcon, InsightsIcon, PlanIcon, SettingsIcon, TodayIcon } from './icons';
 
 interface Tab {
@@ -34,8 +36,22 @@ export function PageSkeleton() {
   );
 }
 
+/** Keeps the server's copy of this device's push subscription current. */
+function usePushResync(): void {
+  useEffect(() => {
+    void resyncPushSubscription();
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (e: MessageEvent<{ type?: string }>) => {
+      if (e.data?.type === SW_MESSAGES.resubscribe) void resyncPushSubscription();
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, []);
+}
+
 export function AppShell() {
   useAppBadge();
+  usePushResync();
   return (
     <div className="min-h-dvh md:flex">
       {/* Sidebar from md up */}

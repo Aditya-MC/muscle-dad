@@ -19,6 +19,9 @@ import { authRoutes } from './routes/auth.js';
 import { dataRoutes } from './routes/data.js';
 import { meRoutes } from './routes/me.js';
 import { statsRoutes } from './routes/stats.js';
+import { jobRoutes, pushRoutes } from './routes/push.js';
+import type { PushSender } from './lib/push-sender.js';
+import type { ReminderJobOptions } from './services/reminders.js';
 
 export interface AppOptions {
   env: Env;
@@ -30,6 +33,10 @@ export interface AppOptions {
   globalRateLimitMax?: number;
   /** Clock override for tests ("today" and window boundaries). */
   now?: () => Date;
+  /** Push transport override for tests. */
+  pushSender?: PushSender;
+  /** Reminder job batching (tests). */
+  reminderJob?: ReminderJobOptions;
 }
 
 export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
@@ -78,7 +85,11 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       logger: app.log,
     });
   if (!opts.dbHandle) app.addHook('onClose', async () => dbHandle.close());
-  const services = createServices(dbHandle.db, env, opts.now ? { now: opts.now } : {});
+  const services = createServices(dbHandle.db, env, {
+    log: app.log,
+    ...(opts.now ? { now: opts.now } : {}),
+    ...(opts.pushSender ? { pushSender: opts.pushSender } : {}),
+  });
 
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(cookie);
@@ -117,6 +128,12 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       await api.register(meRoutes, { services });
       await api.register(dataRoutes, { services });
       await api.register(statsRoutes, { services });
+      await api.register(pushRoutes, { services });
+      await api.register(jobRoutes, {
+        services,
+        cronSecret: env.CRON_SECRET,
+        jobOptions: opts.reminderJob ?? {},
+      });
     },
     { prefix: API_PREFIX },
   );
