@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": ".tsbuild",
+    "tsBuildInfoFile": ".tsbuild/tsconfig.tsbuildinfo",
+    "types": ["node"]
+  },
+  "include": ["src", "test", "*.config.ts"],
+  "references": [{ "path": "../../packages/shared" }]
+}

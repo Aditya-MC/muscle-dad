@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": ".tsbuild/node",
+    "tsBuildInfoFile": ".tsbuild/node.tsbuildinfo",
+    "types": ["node"]
+  },
+  "include": ["vite.config.ts", "playwright.config.ts", "tailwind.config.ts", "e2e"]
+}

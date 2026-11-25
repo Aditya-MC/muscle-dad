@@ -1,0 +1,15 @@
+node_modules
+dist
+dev-dist
+.tsbuild
+*.tsbuildinfo
+coverage
+.env
+.env.local
+.env.*.local
+playwright-report
+test-results
+.lighthouseci
+.pg-test
+*.log
+.DS_Store

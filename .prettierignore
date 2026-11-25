@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+dist
+dev-dist
+coverage
+apps/api/drizzle/meta
+apps/web/public/splash
+playwright-report
+.lighthouseci
