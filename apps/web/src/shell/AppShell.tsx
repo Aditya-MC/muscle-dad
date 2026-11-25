@@ -4,6 +4,7 @@ import { Mascot } from '../components/Mascot';
 import { Skeleton, LoadingRegion } from '../components/ui';
 import { cx } from '../lib/cx';
 import { StatusBar } from './StatusBar';
+import { useAppBadge } from './useAppBadge';
 import { CalendarIcon, InsightsIcon, PlanIcon, SettingsIcon, TodayIcon } from './icons';
 
 interface Tab {
@@ -34,6 +35,7 @@ export function PageSkeleton() {
 }
 
 export function AppShell() {
+  useAppBadge();
   return (
     <div className="min-h-dvh md:flex">
       {/* Sidebar from md up */}

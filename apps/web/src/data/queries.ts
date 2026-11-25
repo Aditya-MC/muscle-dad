@@ -1,0 +1,62 @@
+import { useQuery } from '@tanstack/react-query';
+import type {
+  LogsResponse,
+  Muscle,
+  PlanHistoryResponse,
+  PlanResponse,
+  StatsResponse,
+} from '@muscle-dad/shared';
+import { useAuth } from '../auth/AuthProvider';
+import { api } from '../lib/api';
+import { clientToday, fourWeekRange } from '../lib/dates';
+
+export const keys = {
+  muscles: ['muscles'] as const,
+  plan: ['plan'] as const,
+  planHistory: ['plan', 'history'] as const,
+  logsAll: ['logs'] as const,
+  logs: (from: string, to: string) => ['logs', from, to] as const,
+  statsAll: ['stats'] as const,
+  stats: (window: number) => ['stats', window] as const,
+  notificationSettings: ['notification-settings'] as const,
+};
+
+export function useMuscles() {
+  return useQuery({
+    queryKey: keys.muscles,
+    queryFn: () => api<{ muscles: Muscle[] }>('/muscles').then((r) => r.muscles),
+    staleTime: 24 * 60 * 60 * 1000,
+  });
+}
+
+export function usePlan() {
+  return useQuery({ queryKey: keys.plan, queryFn: () => api<PlanResponse>('/plan') });
+}
+
+export function usePlanHistory() {
+  return useQuery({
+    queryKey: keys.planHistory,
+    queryFn: () => api<PlanHistoryResponse>('/plan/history'),
+  });
+}
+
+export function useLogs(from: string, to: string) {
+  return useQuery({
+    queryKey: keys.logs(from, to),
+    queryFn: () => api<LogsResponse>(`/logs?from=${from}&to=${to}`),
+  });
+}
+
+export function useStats(window: number) {
+  return useQuery({
+    queryKey: keys.stats(window),
+    queryFn: () => api<StatsResponse>(`/stats?window=${window}`),
+  });
+}
+
+/** Today's date in the user's timezone, and the 4-week range Today and Calendar share. */
+export function useToday() {
+  const { user } = useAuth();
+  const today = clientToday(user?.timezone);
+  return { today, ...fourWeekRange(today) };
+}

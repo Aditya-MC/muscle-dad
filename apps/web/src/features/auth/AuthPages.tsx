@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LoginBodySchema, RegisterBodySchema, type LoginBody } from '@muscle-dad/shared';
 import { useAuth } from '../../auth/AuthProvider';
+import { postAuthRedirect } from '../../auth/redirect';
 import { Mascot } from '../../components/Mascot';
 import { Button, TextField } from '../../components/ui';
 import { ApiError, NetworkError } from '../../lib/api';
@@ -66,9 +67,11 @@ export function LoginPage() {
   const onSubmit = handleSubmit(async (values) => {
     setServerError(null);
     try {
-      await login(values);
       const from = (location.state as { from?: string } | null)?.from;
-      navigate(from && from !== '/login' ? from : '/today', { replace: true });
+      postAuthRedirect.set(from && from !== '/login' ? from : '/today');
+      await login(values);
+      // Inside the app router, GuestOnly redirects; standalone (tests) we navigate ourselves.
+      navigate(postAuthRedirect.peek() ?? '/today', { replace: true });
     } catch (err) {
       setServerError(describeError(err));
     }
@@ -134,8 +137,9 @@ export function RegisterPage() {
     setServerError(null);
     try {
       const timezone = detectTimeZone();
+      postAuthRedirect.set('/plan');
       await signUp({ ...values, ...(timezone ? { timezone } : {}) });
-      navigate('/plan', { replace: true });
+      navigate(postAuthRedirect.peek() ?? '/today', { replace: true });
     } catch (err) {
       if (err instanceof ApiError && err.code === 'email_taken') {
         setError('email', {

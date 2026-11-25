@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import {
   Navigate,
@@ -8,6 +8,10 @@ import {
   Outlet,
 } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
+import { postAuthRedirect } from './auth/redirect';
+import { ToastProvider, useToast } from './components/Toast';
+import { useCopy } from './lib/copy';
+import { outbox } from './offline/outbox';
 import { queryClient } from './lib/queryClient';
 import { AppShell, PageSkeleton } from './shell/AppShell';
 
@@ -43,16 +47,41 @@ function RequireAuth({ children }: { children: ReactNode }) {
 
 function GuestOnly({ children }: { children: ReactNode }) {
   const { status } = useAuth();
+  // Pinned on first sight: re-renders during the route transition must not change the target.
+  const target = useRef<string | null>(null);
   if (status === 'loading') return <Splash />;
-  if (status === 'authenticated') return <Navigate to="/today" replace />;
+  if (status === 'authenticated') {
+    target.current ??= postAuthRedirect.peek() ?? '/today';
+    return <Navigate to={target.current} replace />;
+  }
   return <Suspense fallback={<Splash />}>{children}</Suspense>;
+}
+
+outbox.configure(queryClient);
+
+/** Surfaces outbox failures as toasts. */
+function SyncToasts() {
+  const toast = useToast();
+  const copy = useCopy();
+  useEffect(
+    () =>
+      outbox.subscribe((e) => {
+        if (e.type === 'failed')
+          toast.show(`${copy.syncFailed({ count: 1 })}: ${e.message}`, 'bad');
+      }),
+    [toast, copy],
+  );
+  return null;
 }
 
 function Root() {
   return (
-    <AuthProvider>
-      <Outlet />
-    </AuthProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <SyncToasts />
+        <Outlet />
+      </AuthProvider>
+    </ToastProvider>
   );
 }
 
