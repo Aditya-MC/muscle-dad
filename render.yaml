@@ -1,0 +1,48 @@
+# Render Blueprint: one free web service runs the API and serves the built web app.
+# Database: Neon (free), configured through the DATABASE_URL* env vars below.
+# See docs/deployment.md.
+services:
+  - type: web
+    name: muscle-dad
+    runtime: node
+    plan: free
+    # Pick the region closest to your Neon project's region.
+    region: frankfurt
+    branch: main
+    autoDeploy: true
+    # devDependencies are needed to build, even though NODE_ENV=production at runtime.
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm build
+    # Migrations run on boot (preDeployCommand is not available on the free plan), guarded by
+    # a Postgres advisory lock on the direct (unpooled) connection.
+    startCommand: node apps/api/dist/server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      # Neon pooled connection string (host contains "-pooler"), with sslmode=require.
+      - key: DATABASE_URL
+        sync: false
+      # Neon direct connection string (no "-pooler"): migrations + advisory lock.
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: DATABASE_SSL
+        value: require
+      - key: DB_POOL_MAX
+        value: '5'
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      # From `pnpm vapid:generate`.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
+      - key: WEB_DIST_DIR
+        value: apps/web/dist

@@ -13,6 +13,7 @@
     "db:migrate": "tsx --env-file-if-exists=../../.env src/db/migrate-cli.ts"
   },
   "dependencies": {
+    "@fastify/compress": "^8",
     "@fastify/cookie": "^11",
     "@fastify/helmet": "^13",
     "@fastify/rate-limit": "^10",

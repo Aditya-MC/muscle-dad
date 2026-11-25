@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import Fastify, { type FastifyInstance } from 'fastify';
+import compress from '@fastify/compress';
 import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
@@ -15,6 +16,7 @@ import { createDb, type DbHandle } from './db/client.js';
 import type { Env } from './env.js';
 import { authPlugin } from './plugins/auth.js';
 import { registerErrorHandling } from './plugins/errors.js';
+import { registerWebApp, resolveWebDist } from './plugins/web.js';
 import { authRoutes } from './routes/auth.js';
 import { dataRoutes } from './routes/data.js';
 import { meRoutes } from './routes/me.js';
@@ -91,6 +93,8 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     ...(opts.pushSender ? { pushSender: opts.pushSender } : {}),
   });
 
+  await app.register(compress, { encodings: ['br', 'gzip'], threshold: 1024 });
+  // CSP is set by the web plugin (it hashes the inline theme script); API responses are JSON.
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(cookie);
   await app.register(rateLimit, {
@@ -138,14 +142,19 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
     { prefix: API_PREFIX },
   );
 
-  app.setNotFoundHandler((req, reply) =>
-    reply.status(404).send({
-      error: {
-        code: 'not_found',
-        message: `No route for ${req.method} ${req.url.split('?')[0]}`,
-      },
-    }),
-  );
+  const webRoot = resolveWebDist(env.WEB_DIST_DIR);
+  if (webRoot) {
+    await registerWebApp(app, webRoot);
+  } else {
+    app.setNotFoundHandler((req, reply) =>
+      reply.status(404).send({
+        error: {
+          code: 'not_found',
+          message: `No route for ${req.method} ${req.url.split('?')[0]}`,
+        },
+      }),
+    );
+  }
 
   return app;
 }
