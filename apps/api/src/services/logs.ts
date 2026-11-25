@@ -1,0 +1,96 @@
+import {
+  addDays,
+  eachDate,
+  plannedFor,
+  todayIn,
+  type DayEntry,
+  type LogsResponse,
+  type PutLogBody,
+  type PutLogResponse,
+} from '@muscle-dad/shared';
+import { AppError } from '../lib/errors.js';
+import type { DayLogRow, LogsRepo } from '../repositories/logs.js';
+import type { MusclesRepo } from '../repositories/muscles.js';
+import type { AccountService } from './account.js';
+import type { PlansService } from './plans.js';
+import { resolveMuscleIds } from './plans.js';
+
+/** Dates up to this many days after "today" are accepted (device/profile timezone slop). */
+const FUTURE_SLACK_DAYS = 1;
+
+function entry(date: string, planned: string[], log: DayLogRow | undefined): DayEntry {
+  return {
+    date,
+    planned,
+    logged: Boolean(log),
+    excused: log?.excused ?? false,
+    note: log?.note ?? null,
+    muscles: log?.muscles ?? [],
+    updatedAt: log?.updatedAt.toISOString() ?? null,
+  };
+}
+
+export function createLogsService(deps: {
+  logs: LogsRepo;
+  muscles: MusclesRepo;
+  plans: PlansService;
+  account: AccountService;
+  now?: () => Date;
+}) {
+  const { logs, muscles, plans, account } = deps;
+  const now = deps.now ?? (() => new Date());
+
+  /** Client write time, clamped so a fast device clock can't lock out later writes. */
+  function writtenAt(clientUpdatedAt: string | undefined): Date {
+    const server = now();
+    if (!clientUpdatedAt) return server;
+    const client = new Date(clientUpdatedAt);
+    return client.getTime() > server.getTime() ? server : client;
+  }
+
+  async function dayEntry(userId: string, date: string): Promise<DayEntry> {
+    const [versions, log] = await Promise.all([plans.versionsFor(userId), logs.get(userId, date)]);
+    return entry(date, plannedFor(versions, date), log);
+  }
+
+  async function assertNotFuture(userId: string, date: string): Promise<void> {
+    const today = todayIn(await account.timezoneOf(userId), now());
+    if (date > addDays(today, FUTURE_SLACK_DAYS)) {
+      throw new AppError(400, 'future_date', 'You can’t log a day that hasn’t happened yet');
+    }
+  }
+
+  return {
+    /** Every date in range, with the planned muscles resolved from the plan in effect then. */
+    async range(userId: string, from: string, to: string): Promise<LogsResponse> {
+      const [tz, versions, rows] = await Promise.all([
+        account.timezoneOf(userId),
+        plans.versionsFor(userId),
+        logs.listRange(userId, from, to),
+      ]);
+      const byDate = new Map(rows.map((r) => [r.date, r]));
+      return {
+        today: todayIn(tz, now()),
+        days: eachDate(from, to).map((d) => entry(d, plannedFor(versions, d), byDate.get(d))),
+      };
+    },
+
+    async put(userId: string, date: string, body: PutLogBody): Promise<PutLogResponse> {
+      await assertNotFuture(userId, date);
+      const [ids] = await resolveMuscleIds(muscles, [body.muscles]);
+      const applied = await logs.upsert(userId, date, {
+        muscleIds: ids ?? [],
+        excused: body.excused,
+        note: body.note,
+        writtenAt: writtenAt(body.clientUpdatedAt),
+      });
+      return { applied, day: await dayEntry(userId, date) };
+    },
+
+    async remove(userId: string, date: string, clientUpdatedAt?: string): Promise<PutLogResponse> {
+      const applied = await logs.delete(userId, date, writtenAt(clientUpdatedAt));
+      return { applied, day: await dayEntry(userId, date) };
+    },
+  };
+}
+export type LogsService = ReturnType<typeof createLogsService>;

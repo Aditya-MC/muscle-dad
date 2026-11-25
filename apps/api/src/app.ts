@@ -16,6 +16,7 @@ import type { Env } from './env.js';
 import { authPlugin } from './plugins/auth.js';
 import { registerErrorHandling } from './plugins/errors.js';
 import { authRoutes } from './routes/auth.js';
+import { dataRoutes } from './routes/data.js';
 import { meRoutes } from './routes/me.js';
 
 export interface AppOptions {
@@ -26,6 +27,8 @@ export interface AppOptions {
   authRateLimitMax?: number;
   /** Requests per minute per IP for everything else. */
   globalRateLimitMax?: number;
+  /** Clock override for tests ("today" and window boundaries). */
+  now?: () => Date;
 }
 
 export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
@@ -74,7 +77,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       logger: app.log,
     });
   if (!opts.dbHandle) app.addHook('onClose', async () => dbHandle.close());
-  const services = createServices(dbHandle.db, env);
+  const services = createServices(dbHandle.db, env, opts.now ? { now: opts.now } : {});
 
   await app.register(helmet, { contentSecurityPolicy: false });
   await app.register(cookie);
@@ -111,6 +114,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
         authRateLimitMax: opts.authRateLimitMax ?? 10,
       });
       await api.register(meRoutes, { services });
+      await api.register(dataRoutes, { services });
     },
     { prefix: API_PREFIX },
   );
