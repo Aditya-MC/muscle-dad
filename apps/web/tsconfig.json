@@ -3,10 +3,11 @@
   "compilerOptions": {
     "outDir": ".tsbuild/app",
     "tsBuildInfoFile": ".tsbuild/app.tsbuildinfo",
-    "lib": ["ES2023", "DOM", "DOM.Iterable", "WebWorker"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
     "types": ["vite/client", "vite-plugin-pwa/client", "@testing-library/jest-dom/vitest"]
   },
   "include": ["src"],
+  "exclude": ["src/sw", "src/vite-env-sw.d.ts"],
   "references": [{ "path": "../../packages/shared" }]
 }

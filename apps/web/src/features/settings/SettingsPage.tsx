@@ -14,6 +14,7 @@ import { prefs, usePrefs, type Prefs } from '../../lib/prefs';
 import { InstallCard } from '../pwa/InstallCard';
 import { ResetCacheButton } from '../pwa/ResetCache';
 import { RemindersSettings } from '../push/RemindersSettings';
+import { outbox, useOutbox } from '../../offline/outbox';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = `settings-${title.toLowerCase().replace(/\W+/g, '-')}`;
@@ -196,6 +197,38 @@ function DeleteAccount() {
   );
 }
 
+/** Logging out wipes this device's copy of your data, including unsynced changes: warn first. */
+function LogoutButton({ onLogout }: { onLogout: () => void }) {
+  const { pending, failed } = useOutbox();
+  const unsynced = pending + failed.length;
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => (unsynced > 0 ? setOpen(true) : onLogout())}>Log out</Button>
+      <BottomSheet open={open} onClose={() => setOpen(false)} title="Unsynced changes">
+        <p className="mb-4">
+          {unsynced} change{unsynced === 1 ? '' : 's'} haven’t reached the server yet. Logging out
+          removes them from this device.
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            variant="primary"
+            onClick={() => {
+              setOpen(false);
+              void outbox.flush();
+            }}
+          >
+            Sync now
+          </Button>
+          <Button variant="danger" onClick={onLogout}>
+            Log out anyway
+          </Button>
+        </div>
+      </BottomSheet>
+    </>
+  );
+}
+
 export default function SettingsPage() {
   const { user, logout } = useAuth();
   const p = usePrefs();
@@ -266,7 +299,7 @@ export default function SettingsPage() {
         >
           {exporting ? 'Preparing export…' : 'Export data (JSON)'}
         </Button>
-        <Button onClick={() => void logout()}>Log out</Button>
+        <LogoutButton onLogout={() => void logout()} />
         <DeleteAccount />
       </Section>
     </>

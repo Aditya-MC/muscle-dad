@@ -42,7 +42,6 @@ const SLOW_AFTER_MS = 3_000;
 const DEFAULT_TIMEOUT_MS = 70_000;
 
 let accessToken: string | null = null;
-let refreshInFlight: Promise<boolean> | null = null;
 let onAuthLost: (() => void) | null = null;
 
 /** Access tokens live only in memory. The refresh token is an httpOnly cookie. */
@@ -113,36 +112,44 @@ async function toApiError(res: Response): Promise<ApiError> {
   }
 }
 
-/** Exchanges the refresh cookie for a new access token. Single-flight across callers. */
-export function refreshAccessToken(): Promise<boolean> {
-  refreshInFlight ??= (async () => {
+let sessionInFlight: Promise<AuthResponse | null> | null = null;
+
+/**
+ * Exchanges the refresh cookie for a new session. Single-flight across ALL callers: the token
+ * rotates on every use, so two concurrent refreshes would make one of them look like reuse.
+ * Resolves null when the session is gone (4xx); throws on network/5xx so callers can tell
+ * "offline" from "signed out".
+ */
+export function refreshSession(): Promise<AuthResponse | null> {
+  sessionInFlight ??= (async () => {
     try {
-      const res = await rawFetch('/auth/refresh', { method: 'POST', retries: 2 }, null);
+      const res = await rawFetch('/auth/refresh', { method: 'POST' }, null);
       if (!res.ok) {
+        if (res.status >= 500) throw await toApiError(res);
         accessToken = null;
-        return false;
+        return null;
       }
       const body = (await res.json()) as AuthResponse;
       accessToken = body.accessToken;
-      return true;
+      return body;
     } finally {
-      refreshInFlight = null;
+      sessionInFlight = null;
     }
   })();
-  return refreshInFlight;
+  return sessionInFlight;
 }
 
-/** Full refresh that also returns the user, used on app start. */
-export async function restoreSession(): Promise<AuthResponse | null> {
-  const res = await rawFetch('/auth/refresh', { method: 'POST' }, null);
-  if (!res.ok) {
-    if (res.status >= 500) throw await toApiError(res);
-    return null;
+/** Refreshes the access token; false if the session is gone or unreachable. */
+export async function refreshAccessToken(): Promise<boolean> {
+  try {
+    return (await refreshSession()) !== null;
+  } catch {
+    return false;
   }
-  const body = (await res.json()) as AuthResponse;
-  accessToken = body.accessToken;
-  return body;
 }
+
+/** Restores the session on app start (same single-flight refresh). */
+export const restoreSession = refreshSession;
 
 const RETRYABLE_STATUS = new Set([502, 503, 504]);
 
@@ -155,12 +162,14 @@ export async function api<T>(path: string, opts: RequestOptions = {}): Promise<T
     try {
       let res = await rawFetch(path, opts, useAuth ? accessToken : null);
       if (res.status === 401 && useAuth) {
-        if (await refreshAccessToken()) {
-          res = await rawFetch(path, opts, accessToken);
+        let session: AuthResponse | null;
+        try {
+          session = await refreshSession();
+        } catch {
+          throw new NetworkError('Session refresh failed');
         }
-        if (res.status === 401) {
-          onAuthLost?.();
-        }
+        if (session) res = await rawFetch(path, opts, accessToken);
+        if (!session || res.status === 401) onAuthLost?.();
       }
       if (RETRYABLE_STATUS.has(res.status) && attempt < maxRetries) {
         await sleep(Math.min(1000 * 2 ** attempt, 8000));

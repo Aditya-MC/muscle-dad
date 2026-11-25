@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": ".tsbuild/sw",
+    "tsBuildInfoFile": ".tsbuild/sw.tsbuildinfo",
+    "lib": ["ES2023", "WebWorker"],
+    "types": []
+  },
+  "include": ["src/sw", "src/vite-env-sw.d.ts", "src/lib/sw-constants.ts"],
+  "references": [{ "path": "../../packages/shared" }]
+}

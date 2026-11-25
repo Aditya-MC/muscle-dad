@@ -12,6 +12,8 @@ import { postAuthRedirect } from './auth/redirect';
 import { ToastProvider, useToast } from './components/Toast';
 import { useCopy } from './lib/copy';
 import { outbox } from './offline/outbox';
+import { SW_MESSAGES } from './lib/sw-constants';
+import { UpdatePrompt } from './shell/UpdatePrompt';
 import { queryClient } from './lib/queryClient';
 import { AppShell, PageSkeleton } from './shell/AppShell';
 
@@ -59,18 +61,27 @@ function GuestOnly({ children }: { children: ReactNode }) {
 
 outbox.configure(queryClient);
 
-/** Surfaces outbox failures as toasts. */
+/** Sync status toasts and service-worker nudges to replay the outbox. */
 function SyncToasts() {
   const toast = useToast();
   const copy = useCopy();
   useEffect(
     () =>
-      outbox.subscribe((e) => {
+      outbox.onEvent((e) => {
         if (e.type === 'failed')
           toast.show(`${copy.syncFailed({ count: 1 })}: ${e.message}`, 'bad');
+        else if (e.delayed) toast.show(copy.synced, 'good');
       }),
     [toast, copy],
   );
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    const onMessage = (event: MessageEvent<{ type?: string }>) => {
+      if (event.data?.type === SW_MESSAGES.replayOutbox) void outbox.flush();
+    };
+    navigator.serviceWorker.addEventListener('message', onMessage);
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage);
+  }, []);
   return null;
 }
 
@@ -79,6 +90,7 @@ function Root() {
     <ToastProvider>
       <AuthProvider>
         <SyncToasts />
+        <UpdatePrompt />
         <Outlet />
       </AuthProvider>
     </ToastProvider>

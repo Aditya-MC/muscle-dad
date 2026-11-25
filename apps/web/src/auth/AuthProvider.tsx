@@ -11,6 +11,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { AuthResponse, LoginBody, RegisterBody, User } from '@muscle-dad/shared';
 import { NetworkError, ApiError, api, restoreSession, tokenStore } from '../lib/api';
 import { clearUserData } from '../lib/session';
+import '../lib/pwa'; // registers the API-cache cleaner
+import { outbox } from '../offline/outbox';
 
 type Status = 'loading' | 'authenticated' | 'anonymous';
 
@@ -69,18 +71,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(res.user);
       setOfflineSession(false);
       setStatus('authenticated');
+      await outbox.setUser(res.user.id);
     },
     [queryClient, setUser],
   );
 
-  const signOutLocally = useCallback(async () => {
-    tokenStore.set(null);
-    writeCachedUser(null);
-    await clearUserData(queryClient);
-    setUserState(null);
-    setOfflineSession(false);
-    setStatus('anonymous');
-  }, [queryClient]);
+  const signOutLocally = useCallback(
+    async (opts: { keepOutbox?: boolean } = {}) => {
+      tokenStore.set(null);
+      writeCachedUser(null);
+      await clearUserData(queryClient, opts.keepOutbox ? { keep: ['outbox'] } : {});
+      await outbox.setUser(null);
+      setUserState(null);
+      setOfflineSession(false);
+      setStatus('anonymous');
+    },
+    [queryClient],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -89,7 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const res = await restoreSession();
         if (cancelled) return;
         if (res) await adopt(res);
-        else await signOutLocally();
+        else await signOutLocally({ keepOutbox: true });
       } catch (err) {
         if (cancelled) return;
         // Offline or server unreachable: open the app from the cached profile so logging
@@ -102,6 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUserState(cached);
           setOfflineSession(true);
           setStatus('authenticated');
+          await outbox.setUser(cached.id);
         } else {
           setStatus('anonymous');
         }
@@ -117,7 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!offlineSession) return;
     const retry = () => {
       restoreSession()
-        .then((res) => (res ? adopt(res) : signOutLocally()))
+        .then((res) => (res ? adopt(res) : signOutLocally({ keepOutbox: true })))
         .catch(() => undefined);
     };
     window.addEventListener('online', retry);
@@ -126,7 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Refresh token rejected mid-session: sign out cleanly.
   useEffect(() => {
-    tokenStore.onAuthLost(() => void signOutLocally());
+    tokenStore.onAuthLost(() => void signOutLocally({ keepOutbox: true }));
     return () => tokenStore.onAuthLost(null);
   }, [signOutLocally]);
 

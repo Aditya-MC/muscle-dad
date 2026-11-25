@@ -9,6 +9,7 @@ import type {
 import { useAuth } from '../auth/AuthProvider';
 import { api } from '../lib/api';
 import { clientToday, fourWeekRange } from '../lib/dates';
+import { overlayPending } from '../offline/outbox';
 
 export const keys = {
   muscles: ['muscles'] as const,
@@ -43,7 +44,8 @@ export function usePlanHistory() {
 export function useLogs(from: string, to: string) {
   return useQuery({
     queryKey: keys.logs(from, to),
-    queryFn: () => api<LogsResponse>(`/logs?from=${from}&to=${to}`),
+    // Queued offline changes are overlaid so the UI never "forgets" them after a refetch.
+    queryFn: () => api<LogsResponse>(`/logs?from=${from}&to=${to}`).then(overlayPending),
   });
 }
 
