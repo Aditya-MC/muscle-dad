@@ -23,6 +23,7 @@
     "argon2": "^0.41",
     "drizzle-orm": "^0.38",
     "fastify": "^5",
+    "fastify-plugin": "^5",
     "fastify-type-provider-zod": "^4",
     "jose": "^5",
     "pg": "^8",

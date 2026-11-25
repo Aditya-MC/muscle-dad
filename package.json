@@ -22,7 +22,8 @@
     "icons": "node scripts/icons.mjs",
     "splash": "node scripts/splash.mjs",
     "vapid:generate": "node scripts/vapid-generate.mjs",
-    "prepare": "husky"
+    "prepare": "husky",
+    "db:embedded": "node scripts/dev-db.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,cjs}": [

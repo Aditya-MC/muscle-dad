@@ -23,6 +23,11 @@ const EnvSchema = z
     VAPID_PRIVATE_KEY: optionalNonEmpty,
     VAPID_SUBJECT: z.string().default('mailto:admin@example.com'),
     APP_ORIGIN: z.string().url().default('http://localhost:5173'),
+    /** Secure refresh cookie. Browsers accept Secure cookies on http://localhost; set false only for LAN testing over plain http. */
+    COOKIE_SECURE: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((v) => v === 'true'),
     /** Directory with the built web app. When present, the API serves it (single origin). */
     WEB_DIST_DIR: optionalNonEmpty,
     RUN_MIGRATIONS_ON_BOOT: z

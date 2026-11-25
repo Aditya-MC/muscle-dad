@@ -13,3 +13,4 @@ test-results
 .pg-test
 *.log
 .DS_Store
+.pg-dev

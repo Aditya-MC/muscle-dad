@@ -1,0 +1,182 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Design tokens. Light is the default; [data-theme] is set before first paint (index.html). */
+:root {
+  --md-bg: #e8ebee;
+  --md-surface: #f7f8f9;
+  --md-surface-2: #eef1f3;
+  --md-text: #14181c;
+  --md-muted: #5b6670;
+  --md-line: #cdd3d8;
+  --md-accent: #1f4fe0;
+  --md-accent-ink: #ffffff;
+  --md-accent-soft: #dfe6fb;
+  --md-good: #1c7c4a;
+  --md-good-ink: #176a3f;
+  --md-good-bg: #d5eee0;
+  --md-warn: #a66300;
+  --md-warn-ink: #8a5200;
+  --md-warn-bg: #f8e6c2;
+  --md-bad: #b3261e;
+  --md-bad-ink: #b3261e;
+  --md-bad-bg: #f6d4d1;
+  --md-focus: #1f4fe0;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --md-bg: #101316;
+  --md-surface: #1a1f24;
+  --md-surface-2: #222930;
+  --md-text: #e8ecef;
+  --md-muted: #9aa5ae;
+  --md-line: #2f373e;
+  --md-accent: #6b8cff;
+  --md-accent-ink: #101316;
+  --md-accent-soft: #1f2a4d;
+  --md-good: #4fbf82;
+  --md-good-ink: #7fd8a4;
+  --md-good-bg: #173a27;
+  --md-warn: #e0a040;
+  --md-warn-ink: #f3b85c;
+  --md-warn-bg: #3d2c0d;
+  --md-bad: #ef6a5f;
+  --md-bad-ink: #ff9a90;
+  --md-bad-bg: #45191a;
+  --md-focus: #8fa8ff;
+  color-scheme: dark;
+}
+
+@theme {
+  --font-sans:
+    'Barlow', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-display:
+    'Barlow Condensed', 'Arial Narrow', 'Roboto Condensed', ui-sans-serif, system-ui, sans-serif;
+
+  --color-bg: var(--md-bg);
+  --color-surface: var(--md-surface);
+  --color-surface-2: var(--md-surface-2);
+  --color-ink: var(--md-text);
+  --color-muted: var(--md-muted);
+  --color-line: var(--md-line);
+  --color-accent: var(--md-accent);
+  --color-accent-ink: var(--md-accent-ink);
+  --color-accent-soft: var(--md-accent-soft);
+  --color-good: var(--md-good);
+  --color-good-ink: var(--md-good-ink);
+  --color-good-bg: var(--md-good-bg);
+  --color-warn: var(--md-warn);
+  --color-warn-ink: var(--md-warn-ink);
+  --color-warn-bg: var(--md-warn-bg);
+  --color-bad: var(--md-bad);
+  --color-bad-ink: var(--md-bad-ink);
+  --color-bad-bg: var(--md-bad-bg);
+
+  --radius-card: 10px;
+}
+
+@layer base {
+  html,
+  body {
+    /* Theme-coloured canvas: no white flash on overscroll or before paint. */
+    background-color: var(--md-bg);
+    color: var(--md-text);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: color-mix(in srgb, var(--md-accent) 18%, transparent);
+  }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.45;
+    overscroll-behavior-y: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: 0.01em;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
+  /* 16px minimum stops iOS from zooming into focused fields. */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
+  :focus-visible {
+    outline: 3px solid var(--md-focus);
+    outline-offset: 2px;
+  }
+  [hidden] {
+    display: none !important;
+  }
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@utility pl-safe {
+  padding-left: env(safe-area-inset-left);
+}
+@utility pr-safe {
+  padding-right: env(safe-area-inset-right);
+}
+@utility scroll-contain {
+  overscroll-behavior: contain;
+}
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Route transitions (View Transitions API) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 160ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+@keyframes md-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+.skeleton {
+  background: var(--md-surface-2);
+  border-radius: 8px;
+  animation: md-pulse 1.4s ease-in-out infinite;
+}
