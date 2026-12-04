@@ -11,8 +11,8 @@
       name="description"
       content="Plan which muscles you train each weekday, log what you did, and see what you keep missing."
     />
-    <meta name="theme-color" content="#e8ebee" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#101316" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f1f2f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0b0d" media="(prefers-color-scheme: dark)" />
     <meta name="color-scheme" content="light dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -147,9 +147,9 @@
     <script>
       // Apply the stored theme before first paint so there is no flash.
       (function () {
-        var pref = 'system';
+        var pref = 'dark';
         try {
-          pref = JSON.parse(localStorage.getItem('md.prefs') || '{}').theme || 'system';
+          pref = JSON.parse(localStorage.getItem('md.prefs') || '{}').theme || 'dark';
         } catch (e) {}
         var dark =
           pref === 'dark' ||
@@ -177,15 +177,15 @@
             <rect x="226" y="268" width="60" height="56" rx="18" fill="#d9a47c" />
             <path
               d="M184 326 L214 320 Q256 372 298 320 L328 326 L350 512 L162 512 Z"
-              fill="#1f4fe0"
+              fill="#f5b301"
             />
-            <path d="M202 430 L310 430" fill="none" stroke="#f7f8f9" stroke-width="10" />
+            <path d="M202 430 L310 430" fill="none" stroke="#14161a" stroke-width="10" />
             <circle cx="183" cy="222" r="15" fill="#d9a47c" />
             <circle cx="329" cy="222" r="15" fill="#d9a47c" />
             <circle cx="256" cy="212" r="74" fill="#e4b48e" />
-            <path d="M182 198 C182 140 216 114 256 114 C296 114 330 140 330 198 Z" fill="#14181c" />
-            <path d="M170 196 Q256 222 342 196 L342 208 Q256 234 170 208 Z" fill="#2c343b" />
-            <circle cx="256" cy="160" r="15" fill="#1f4fe0" />
+            <path d="M182 198 C182 140 216 114 256 114 C296 114 330 140 330 198 Z" fill="#2b313a" />
+            <path d="M170 196 Q256 222 342 196 L342 208 Q256 234 170 208 Z" fill="#454d59" />
+            <circle cx="256" cy="160" r="15" fill="#f5b301" />
             <circle cx="229" cy="232" r="7.5" fill="#14181c" />
             <circle cx="283" cy="232" r="7.5" fill="#14181c" />
             <ellipse cx="256" cy="250" rx="10" ry="9" fill="#c98f66" />

@@ -30,7 +30,7 @@ export function ResetCacheButton() {
           logs are not affected.
         </p>
         {pending > 0 && (
-          <label className="mb-3 flex min-h-11 items-center gap-3 rounded-[10px] border border-warn bg-warn-bg p-3 text-warn-ink">
+          <label className="mb-3 flex min-h-11 items-center gap-3 rounded-xl border border-warn bg-warn-bg p-3 text-warn-ink">
             <input
               type="checkbox"
               className="h-6 w-6"

@@ -24,8 +24,8 @@ const DEVICES = [
   [440, 956, 3], // 16 Pro Max
 ];
 const THEMES = {
-  light: { bg: '#e8ebee', text: '#14181c', media: 'light' },
-  dark: { bg: '#101316', text: '#e8ecef', media: 'dark' },
+  light: { bg: '#f1f2f4', text: '#0d0f12', media: 'light' },
+  dark: { bg: '#0a0b0d', text: '#f4f3ef', media: 'dark' },
 };
 
 const OUT = resolve('apps/web/public/splash');

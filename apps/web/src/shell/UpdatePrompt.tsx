@@ -18,7 +18,7 @@ export function UpdatePrompt() {
       role="status"
       className="fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-[calc(0.5rem+env(safe-area-inset-top))]"
     >
-      <div className="flex w-full max-w-md items-center gap-3 rounded-[10px] border border-accent bg-surface p-2 pl-4 shadow-sm">
+      <div className="flex w-full max-w-md items-center gap-3 rounded-xl border border-accent bg-surface p-2 pl-4 shadow-sm">
         <p className="flex-1 font-medium">{copy.updateAvailable}</p>
         <Button
           variant="primary"

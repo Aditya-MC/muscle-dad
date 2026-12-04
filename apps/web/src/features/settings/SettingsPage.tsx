@@ -78,7 +78,7 @@ function TimezoneSetting() {
         value={current}
         disabled={saving}
         onChange={(e) => void update(e.target.value)}
-        className="min-h-12 rounded-[10px] border border-line bg-surface px-3"
+        className="min-h-12 rounded-xl border border-line bg-surface px-3"
       >
         {options.map((z) => (
           <option key={z} value={z}>
@@ -105,7 +105,7 @@ function ThemeSetting() {
   return (
     <fieldset>
       <legend className="mb-2 font-semibold">Theme</legend>
-      <div className="grid grid-cols-3 gap-1 rounded-[10px] border border-line bg-surface-2 p-1">
+      <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-surface-2 p-1">
         {options.map(([value, label]) => (
           <label
             key={value}

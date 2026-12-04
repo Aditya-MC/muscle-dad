@@ -2,50 +2,60 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* Design tokens. Light is the default; [data-theme] is set before first paint (index.html). */
+/* Design tokens: premium gym look, dark-first with a gold accent. [data-theme] is set before
+   first paint (index.html). `accent` is a fill colour (gold, with `accent-ink` text on it);
+   `accent-fg` is gold-coloured text/icons that stay readable on the page background. */
 :root {
-  --md-bg: #e8ebee;
-  --md-surface: #f7f8f9;
-  --md-surface-2: #eef1f3;
-  --md-text: #14181c;
-  --md-muted: #5b6670;
-  --md-line: #cdd3d8;
-  --md-accent: #1f4fe0;
-  --md-accent-ink: #ffffff;
-  --md-accent-soft: #dfe6fb;
-  --md-good: #1c7c4a;
-  --md-good-ink: #176a3f;
-  --md-good-bg: #d5eee0;
-  --md-warn: #a66300;
-  --md-warn-ink: #8a5200;
-  --md-warn-bg: #f8e6c2;
-  --md-bad: #b3261e;
-  --md-bad-ink: #b3261e;
-  --md-bad-bg: #f6d4d1;
-  --md-focus: #1f4fe0;
+  --md-bg: #f1f2f4;
+  --md-surface: #ffffff;
+  --md-surface-2: #e9ebee;
+  --md-text: #0d0f12;
+  --md-muted: #5a616a;
+  --md-line: #d6d9de;
+  --md-accent: #f5b301;
+  --md-accent-ink: #111111;
+  --md-accent-fg: #8a6200;
+  --md-accent-soft: #fbefcc;
+  --md-good: #1f8a55;
+  --md-good-ink: #1d6b45;
+  --md-good-bg: #d9f2e5;
+  --md-warn: #c27000;
+  --md-warn-ink: #8a4b00;
+  --md-warn-bg: #fbe8cf;
+  --md-bad: #c62828;
+  --md-bad-ink: #a32020;
+  --md-bad-bg: #fbdcdc;
+  --md-focus: #8a6200;
+  --md-body: #c9ced5;
+  --md-muscle: #aeb5bf;
+  --md-glow: rgba(245, 179, 1, 0.16);
   color-scheme: light;
 }
 
 :root[data-theme='dark'] {
-  --md-bg: #101316;
-  --md-surface: #1a1f24;
-  --md-surface-2: #222930;
-  --md-text: #e8ecef;
-  --md-muted: #9aa5ae;
-  --md-line: #2f373e;
-  --md-accent: #6b8cff;
-  --md-accent-ink: #101316;
-  --md-accent-soft: #1f2a4d;
-  --md-good: #4fbf82;
-  --md-good-ink: #7fd8a4;
-  --md-good-bg: #173a27;
-  --md-warn: #e0a040;
-  --md-warn-ink: #f3b85c;
-  --md-warn-bg: #3d2c0d;
-  --md-bad: #ef6a5f;
-  --md-bad-ink: #ff9a90;
-  --md-bad-bg: #45191a;
-  --md-focus: #8fa8ff;
+  --md-bg: #0a0b0d;
+  --md-surface: #14161a;
+  --md-surface-2: #1c1f24;
+  --md-text: #f4f3ef;
+  --md-muted: #9ba1a9;
+  --md-line: #2a2e35;
+  --md-accent: #f5b301;
+  --md-accent-ink: #111111;
+  --md-accent-fg: #f5b301;
+  --md-accent-soft: #2a2310;
+  --md-good: #3ecf8e;
+  --md-good-ink: #6be3a8;
+  --md-good-bg: #10291d;
+  --md-warn: #ff9f43;
+  --md-warn-ink: #ffb870;
+  --md-warn-bg: #33210d;
+  --md-bad: #ff5c5c;
+  --md-bad-ink: #ff8a8a;
+  --md-bad-bg: #3a1414;
+  --md-focus: #f5b301;
+  --md-body: #22262d;
+  --md-muscle: #353b45;
+  --md-glow: rgba(245, 179, 1, 0.14);
   color-scheme: dark;
 }
 
@@ -64,6 +74,7 @@
   --color-accent: var(--md-accent);
   --color-accent-ink: var(--md-accent-ink);
   --color-accent-soft: var(--md-accent-soft);
+  --color-accent-fg: var(--md-accent-fg);
   --color-good: var(--md-good);
   --color-good-ink: var(--md-good-ink);
   --color-good-bg: var(--md-good-bg);
@@ -74,7 +85,7 @@
   --color-bad-ink: var(--md-bad-ink);
   --color-bad-bg: var(--md-bad-bg);
 
-  --radius-card: 10px;
+  --radius-card: 14px;
 }
 
 @layer base {
@@ -179,4 +190,52 @@
   background: var(--md-surface-2);
   border-radius: 8px;
   animation: md-pulse 1.4s ease-in-out infinite;
+}
+
+/* Premium surfaces */
+.card-glow {
+  background:
+    radial-gradient(120% 70% at 50% 35%, var(--md-glow), transparent 70%), var(--md-surface);
+}
+.hero-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 0.95;
+}
+
+/* Body map */
+.mb-base {
+  fill: var(--md-body);
+}
+.mb-muscle {
+  fill: var(--md-muscle);
+  stroke: var(--md-bg);
+  stroke-width: 1.2;
+  transition:
+    fill 200ms ease,
+    filter 200ms ease;
+}
+.mb-planned {
+  fill: color-mix(in srgb, var(--md-accent) 28%, var(--md-muscle));
+  stroke: var(--md-accent);
+  stroke-width: 1.4;
+  animation: mb-pulse 2.4s ease-in-out infinite;
+}
+.mb-done {
+  fill: var(--md-accent);
+  stroke: color-mix(in srgb, var(--md-accent) 60%, #000);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--md-accent) 55%, transparent));
+}
+.mb-tappable {
+  cursor: pointer;
+}
+@keyframes mb-pulse {
+  50% {
+    fill: color-mix(in srgb, var(--md-accent) 45%, var(--md-muscle));
+  }
+}
+.dotted-rule {
+  border-left: 2px dotted color-mix(in srgb, var(--md-accent) 55%, transparent);
 }

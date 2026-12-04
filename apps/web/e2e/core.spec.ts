@@ -188,3 +188,35 @@ test.describe('core flows', () => {
     ).toEqual([]);
   });
 });
+
+test.describe('My PRs', () => {
+  test('add a PR, see the best set on My PRs and on Today’s lifts', async ({ page }) => {
+    const request = page.request;
+    const user = await registerApi(request);
+    await putPlan(request, user, week({ [todayIndexUtc()]: ['chest', 'triceps'] }));
+    await openApp(page, '/prs');
+    await page.getByRole('button', { name: 'Add Chest PR' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Add PR' });
+    await sheet.getByLabel('Exercise').fill('Bench press');
+    await sheet.getByLabel('Weight (0 for bodyweight)').fill('100');
+    await sheet.getByLabel('Reps').fill('5');
+    await sheet.getByRole('button', { name: 'Save PR' }).click();
+    await expect(sheet).toBeHidden();
+    const chest = page.getByRole('region', { name: 'Chest' });
+    await expect(chest.getByRole('button', { name: /Bench press: best 100 kg × 5/ })).toBeVisible();
+
+    // A heavier set becomes the best and is celebrated.
+    await page.getByRole('button', { name: 'Add Chest PR' }).click();
+    await sheet.getByLabel('Exercise').fill('bench press');
+    await sheet.getByLabel('Weight (0 for bodyweight)').fill('105');
+    await sheet.getByLabel('Reps').fill('3');
+    await sheet.getByRole('button', { name: 'Save PR' }).click();
+    await expect(page.getByText(/New bench press PR/i)).toBeVisible();
+    await expect(chest.getByRole('button', { name: /best 105 kg × 3.*2 entries/ })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Today' }).last().click();
+    const lifts = page.getByRole('region', { name: 'Today’s lifts' });
+    await expect(lifts.getByText('105 kg × 3')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Chest\s*\+\s*Triceps/i);
+  });
+});

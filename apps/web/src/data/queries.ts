@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type {
+  PrListResponse,
   LogsResponse,
   Muscle,
   PlanHistoryResponse,
@@ -20,6 +21,7 @@ export const keys = {
   statsAll: ['stats'] as const,
   stats: (window: number) => ['stats', window] as const,
   notificationSettings: ['notification-settings'] as const,
+  prs: ['prs'] as const,
 };
 
 export function useMuscles() {
@@ -46,6 +48,13 @@ export function useLogs(from: string, to: string) {
     queryKey: keys.logs(from, to),
     // Queued offline changes are overlaid so the UI never "forgets" them after a refetch.
     queryFn: () => api<LogsResponse>(`/logs?from=${from}&to=${to}`).then(overlayPending),
+  });
+}
+
+export function usePrs() {
+  return useQuery({
+    queryKey: keys.prs,
+    queryFn: () => api<PrListResponse>('/prs').then((r) => r.prs),
   });
 }
 

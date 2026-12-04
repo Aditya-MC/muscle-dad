@@ -27,6 +27,7 @@ const TodayPage = lazy(() => import('./features/today/TodayPage'));
 const CalendarPage = lazy(() => import('./features/calendar/CalendarPage'));
 const InsightsPage = lazy(() => import('./features/insights/InsightsPage'));
 const PlanPage = lazy(() => import('./features/plan/PlanPage'));
+const PrsPage = lazy(() => import('./features/prs/PrsPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
 const NotFoundPage = lazy(() => import('./features/NotFoundPage'));
 
@@ -138,6 +139,7 @@ const router = createBrowserRouter([
           { path: '/today', element: <TodayPage /> },
           { path: '/calendar', element: <CalendarPage /> },
           { path: '/insights', element: <InsightsPage /> },
+          { path: '/prs', element: <PrsPage /> },
           { path: '/plan', element: <PlanPage /> },
           { path: '/settings', element: <SettingsPage /> },
           { path: '*', element: <NotFoundPage /> },

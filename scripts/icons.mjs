@@ -8,7 +8,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
 
-const BG = '#e8ebee'; // light bg token, matches manifest background_color
+const BG = '#0a0b0d'; // dark brand background, matches manifest background_color
 const OUT = resolve('apps/web/public/icons');
 mkdirSync(OUT, { recursive: true });
 

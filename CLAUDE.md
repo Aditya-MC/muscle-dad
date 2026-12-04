@@ -52,7 +52,10 @@ apps/api          Fastify 5. src/routes (HTTP only) -> src/services (business lo
                   drizzle/ = generated SQL migrations (committed).
 apps/web          React 18 + Vite + Tailwind 4 + TanStack Query + React Router.
                   src/sw.ts = service worker (vite-plugin-pwa injectManifest).
-                  src/offline = IndexedDB mutation queue. src/features/* = screens.
+                  src/offline = IndexedDB mutation queue. src/features/* = screens
+                  (today, calendar, insights, prs, plan, settings).
+                  components/BodyMap.tsx = original front/back figure; muscles are drawn
+                  on the left half and mirrored.
 scripts/          icons, splash, vapid key generation
 docs/             deployment.md, offline.md, pwa-testing.md
 ```
@@ -71,6 +74,21 @@ docs/             deployment.md, offline.md, pwa-testing.md
 - Conventional Commits (commitlint + husky). lint-staged runs ESLint and Prettier on commit.
 - Dates are `YYYY-MM-DD` strings (Postgres `date`). "Today" is computed on the server in the
   user's IANA timezone. Weekday index: 0 = Monday ... 6 = Sunday.
+
+## Design
+
+Premium, dark-first gym look: near-black surfaces, gold accent. Tokens live in
+`apps/web/src/styles/index.css`. `accent` is a fill (gold) with `accent-ink` text on it;
+`accent-fg` is gold-coloured text that stays AA-readable (bright gold on dark, deep amber on
+light). Never put gold text on white with plain `accent`. Danger buttons use `bad-bg`/`bad-ink`.
+New devices default to the dark theme.
+
+## Personal records
+
+`personal_records` (per user, per muscle, free-text exercise, weight + kg/lb, reps, date).
+`GET/POST/DELETE /api/v1/prs`. `packages/shared/src/prs.ts` has exercise suggestions, the
+best-set logic (compares in kg, then reps; names are matched case/space-insensitively) and
+`isNewPr`. Adding a PR needs a connection (it doesn't go through the outbox).
 
 ## Business rules (implemented once in packages/shared/src/stats.ts)
 

@@ -26,7 +26,7 @@ const STATE_STYLE: Record<DayStatusKind, string> = {
   excused: 'bg-surface-2 border-line text-muted border-dashed',
   rest: 'bg-surface border-line text-muted',
   future: 'bg-transparent border-transparent text-muted',
-  today: 'bg-accent-soft border-accent text-accent',
+  today: 'bg-accent-soft border-accent text-accent-fg',
 };
 
 /** Short visible label per state, so colour is never the only signal. */

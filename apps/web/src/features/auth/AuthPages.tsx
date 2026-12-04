@@ -97,7 +97,7 @@ export function LoginPage() {
           {...register('password')}
         />
         {serverError && (
-          <p role="alert" className="rounded-[10px] bg-bad-bg p-3 font-medium text-bad-ink">
+          <p role="alert" className="rounded-xl bg-bad-bg p-3 font-medium text-bad-ink">
             {serverError}
           </p>
         )}
@@ -109,7 +109,7 @@ export function LoginPage() {
         New here?{' '}
         <Link
           to="/register"
-          className="inline-block min-h-11 py-2.5 font-semibold text-accent underline"
+          className="inline-block min-h-11 py-2.5 font-semibold text-accent-fg underline"
         >
           Create an account
         </Link>
@@ -172,7 +172,7 @@ export function RegisterPage() {
           {...register('password')}
         />
         {serverError && (
-          <p role="alert" className="rounded-[10px] bg-bad-bg p-3 font-medium text-bad-ink">
+          <p role="alert" className="rounded-xl bg-bad-bg p-3 font-medium text-bad-ink">
             {serverError}
           </p>
         )}
@@ -184,7 +184,7 @@ export function RegisterPage() {
         Already have an account?{' '}
         <Link
           to="/login"
-          className="inline-block min-h-11 py-2.5 font-semibold text-accent underline"
+          className="inline-block min-h-11 py-2.5 font-semibold text-accent-fg underline"
         >
           Log in
         </Link>

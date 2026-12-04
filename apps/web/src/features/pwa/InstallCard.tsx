@@ -6,10 +6,10 @@ import { isIosSafari, promptInstall, usePwa } from '../../lib/pwa';
 /** Short "Share, then Add to Home Screen" guide for iOS Safari. */
 export function IosInstallGuide({ text }: { text: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-[10px] border border-line bg-surface-2 p-3">
+    <div className="flex items-start gap-3 rounded-xl border border-line bg-surface-2 p-3">
       <svg
         viewBox="0 0 24 24"
-        className="mt-0.5 h-6 w-6 shrink-0 text-accent"
+        className="mt-0.5 h-6 w-6 shrink-0 text-accent-fg"
         fill="none"
         stroke="currentColor"
         strokeWidth="2"

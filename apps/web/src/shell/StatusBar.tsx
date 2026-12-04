@@ -60,7 +60,7 @@ export function StatusBar() {
           {failed.map((f) => (
             <li
               key={f.id}
-              className="flex items-center justify-between gap-2 rounded-[10px] border border-line p-3"
+              className="flex items-center justify-between gap-2 rounded-xl border border-line p-3"
             >
               <div>
                 <p className="font-semibold">{f.endpoint}</p>

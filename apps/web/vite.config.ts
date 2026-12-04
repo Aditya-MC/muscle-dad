@@ -9,7 +9,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 // ("d:\..." and "D:\..." are different module ids). Normalise to the real casing.
 if (process.platform === 'win32') process.chdir(realpathSync.native(process.cwd()));
 
-const LIGHT_BG = '#e8ebee';
+// Dark-first brand colour (manifest theme/background, splash).
+const BRAND_BG = '#0a0b0d';
 
 /**
  * Preloads the sign-in chunk in parallel with the entry bundle: for new visitors it's the LCP
@@ -62,8 +63,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        theme_color: LIGHT_BG,
-        background_color: LIGHT_BG,
+        theme_color: BRAND_BG,
+        background_color: BRAND_BG,
         lang: 'en',
         categories: ['health', 'fitness'],
         icons: [

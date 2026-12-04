@@ -110,7 +110,7 @@ export default function PlanPage() {
       </ol>
 
       <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mt-4 md:bottom-4">
-        <div className="flex gap-2 rounded-[10px] border border-line bg-surface p-2">
+        <div className="flex gap-2 rounded-xl border border-line bg-surface p-2">
           <Button
             variant="primary"
             className="flex-1"

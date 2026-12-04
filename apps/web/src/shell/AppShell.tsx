@@ -7,7 +7,7 @@ import { StatusBar } from './StatusBar';
 import { useAppBadge } from './useAppBadge';
 import { resyncPushSubscription } from '../lib/push';
 import { SW_MESSAGES } from '../lib/sw-constants';
-import { CalendarIcon, InsightsIcon, PlanIcon, SettingsIcon, TodayIcon } from './icons';
+import { CalendarIcon, InsightsIcon, PlanIcon, SettingsIcon, TodayIcon, TrophyIcon } from './icons';
 
 interface Tab {
   to: string;
@@ -19,6 +19,7 @@ const TABS: Tab[] = [
   { to: '/today', label: 'Today', Icon: TodayIcon },
   { to: '/calendar', label: 'Calendar', Icon: CalendarIcon },
   { to: '/insights', label: 'Insights', Icon: InsightsIcon },
+  { to: '/prs', label: 'PRs', Icon: TrophyIcon },
   { to: '/plan', label: 'Plan', Icon: PlanIcon },
   { to: '/settings', label: 'Settings', Icon: SettingsIcon },
 ];
@@ -59,9 +60,11 @@ export function AppShell() {
         aria-label="Main"
         className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-1 border-r border-line bg-surface p-3 pt-safe md:flex"
       >
-        <div className="mb-4 flex items-center gap-2 px-2 pt-3">
+        <div className="mb-6 flex items-center gap-2 px-2 pt-4">
           <Mascot className="h-10 w-10" />
-          <span className="font-display text-2xl font-bold">Muscle Dad</span>
+          <span className="hero-title text-2xl">
+            Muscle <span className="text-accent-fg">Dad</span>
+          </span>
         </div>
         {TABS.map(({ to, label, Icon }) => (
           <NavLink
@@ -70,8 +73,8 @@ export function AppShell() {
             viewTransition
             className={({ isActive }) =>
               cx(
-                'flex min-h-11 items-center gap-3 rounded-[10px] px-3 font-semibold active:bg-surface-2',
-                isActive ? 'bg-accent-soft text-accent' : 'text-ink',
+                'flex min-h-11 items-center gap-3 rounded-xl px-3 font-semibold active:bg-surface-2',
+                isActive ? 'bg-accent-soft text-accent-fg' : 'text-ink',
               )
             }
           >
@@ -96,9 +99,9 @@ export function AppShell() {
       {/* Bottom tab bar on mobile, in the thumb zone */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-safe pl-safe pr-safe md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/85 pb-safe pl-safe pr-safe backdrop-blur-lg md:hidden"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="grid grid-cols-6">
           {TABS.map(({ to, label, Icon }) => (
             <li key={to}>
               <NavLink
@@ -106,8 +109,9 @@ export function AppShell() {
                 viewTransition
                 className={({ isActive }) =>
                   cx(
-                    'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-semibold active:bg-surface-2',
-                    isActive ? 'text-accent' : 'text-muted',
+                    'relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-semibold active:bg-surface-2',
+                    "before:absolute before:inset-x-4 before:top-0 before:h-0.5 before:rounded-full before:content-['']",
+                    isActive ? 'text-accent-fg before:bg-accent' : 'text-muted',
                   )
                 }
               >

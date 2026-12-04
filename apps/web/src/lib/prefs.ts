@@ -7,14 +7,17 @@ export interface Prefs {
   haptics: boolean;
   /** Epoch ms when the install banner was dismissed (hidden for 30 days). */
   installDismissedAt: number | null;
+  /** Last weight unit used for PRs. */
+  prUnit: 'kg' | 'lb';
 }
 
 const KEY = 'md.prefs';
 const DEFAULTS: Prefs = {
-  theme: 'system',
+  theme: 'dark',
   dadVoice: true,
   haptics: true,
   installDismissedAt: null,
+  prUnit: 'kg',
 };
 
 function read(): Prefs {

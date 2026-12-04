@@ -26,7 +26,7 @@ export function InstallBanner() {
   return (
     <aside
       aria-label="Install app"
-      className="mb-4 rounded-[10px] border border-accent bg-accent-soft p-3"
+      className="mb-4 rounded-xl border border-accent bg-accent-soft p-3"
     >
       <div className="flex items-start gap-3">
         <Mascot className="h-12 w-12 shrink-0" />

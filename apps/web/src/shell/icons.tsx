@@ -63,3 +63,8 @@ export const CloudOffIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M3 3l18 18M8.5 8.6A5 5 0 0 0 7 18h10.5M20.3 16.4A4 4 0 0 0 17 10h-1.3A6.5 6.5 0 0 0 10 6.1" />
   </svg>
 );
+export const TrophyIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...p}>
+    <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" />
+  </svg>
+);

@@ -95,7 +95,7 @@ export default function InsightsPage() {
   const selector = (
     <fieldset className="mb-4">
       <legend className="sr-only">Time window</legend>
-      <div className="grid grid-cols-3 gap-1 rounded-[10px] border border-line bg-surface p-1">
+      <div className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-surface p-1">
         {WINDOW_OPTIONS.map((w) => (
           <label
             key={w}
@@ -157,7 +157,7 @@ export default function InsightsPage() {
           <p className="font-display text-2xl font-bold">{copy.emptyPlan}</p>
           <Link
             to="/plan"
-            className="inline-flex min-h-12 items-center rounded-[10px] bg-accent px-5 font-semibold text-accent-ink"
+            className="inline-flex min-h-12 items-center rounded-xl bg-accent px-5 font-semibold text-accent-ink"
           >
             {copy.emptyPlanAction}
           </Link>

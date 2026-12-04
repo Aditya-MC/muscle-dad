@@ -10,7 +10,7 @@ export default function NotFoundPage() {
       <h1 className="text-3xl">{copy.notFound}</h1>
       <Link
         to="/today"
-        className="inline-flex min-h-11 items-center font-semibold text-accent underline"
+        className="inline-flex min-h-11 items-center font-semibold text-accent-fg underline"
       >
         Back to today
       </Link>

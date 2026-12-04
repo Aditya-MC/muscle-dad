@@ -28,7 +28,7 @@ function TimeField({
         type="time"
         value={value}
         onChange={(e) => e.target.value && onChange(e.target.value)}
-        className="min-h-11 rounded-[10px] border border-line bg-surface px-3"
+        className="min-h-11 rounded-xl border border-line bg-surface px-3"
       />
     </label>
   );
@@ -121,7 +121,7 @@ export function RemindersSettings() {
   return (
     <div className="flex flex-col gap-2">
       {perm === 'denied' && (
-        <p role="alert" className="rounded-[10px] bg-bad-bg p-3 font-medium text-bad-ink">
+        <p role="alert" className="rounded-xl bg-bad-bg p-3 font-medium text-bad-ink">
           {copy.remindersDenied}
         </p>
       )}
