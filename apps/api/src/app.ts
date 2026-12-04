@@ -21,6 +21,7 @@ import { authRoutes } from './routes/auth.js';
 import { dataRoutes } from './routes/data.js';
 import { meRoutes } from './routes/me.js';
 import { statsRoutes } from './routes/stats.js';
+import { prRoutes } from './routes/prs.js';
 import { jobRoutes, pushRoutes } from './routes/push.js';
 import type { PushSender } from './lib/push-sender.js';
 import type { ReminderJobOptions } from './services/reminders.js';
@@ -132,6 +133,7 @@ export async function buildApp(opts: AppOptions): Promise<FastifyInstance> {
       await api.register(meRoutes, { services });
       await api.register(dataRoutes, { services });
       await api.register(statsRoutes, { services });
+      await api.register(prRoutes, { services });
       await api.register(pushRoutes, { services });
       await api.register(jobRoutes, {
         services,

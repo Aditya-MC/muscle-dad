@@ -134,6 +134,30 @@ export const catalog = {
   ),
   planSaved: e('Plan saved. Dad’s on it.', 'Plan saved.'),
   planHistory: e('Plan history', 'Plan history'),
+
+  // Personal records
+  prsTitle: e('My PRs', 'My PRs'),
+  prsIntro: e(
+    'Your best lifts for the muscles in your plan. Dad keeps the receipts.',
+    'Your best lifts for the muscles in your current plan.',
+  ),
+  prsEmpty: e(
+    'No PRs yet. Lift something heavy and tell Dad about it.',
+    'No PRs yet. Add your first one.',
+  ),
+  prsEmptyMuscle: e('Nothing logged yet.', 'Nothing logged yet.'),
+  prAdd: e('Add PR', 'Add PR'),
+  prSaved: e('Saved. Dad wrote it down.', 'PR saved.'),
+  prNew: e(
+    ({ exercise }: { exercise: string }) => `New ${exercise} PR. Dad’s telling the neighbours.`,
+    ({ exercise }: { exercise: string }) => `New ${exercise} PR.`,
+  ),
+  prOtherMuscles: e('Not in your plan right now', 'Not in your current plan'),
+  todaysLifts: e('Today’s lifts', 'Today’s lifts'),
+  todaysLiftsEmpty: e(
+    'No PRs for these muscles yet. Dad’s waiting for numbers.',
+    'No PRs for these muscles yet.',
+  ),
   restDayChip: e('Rest day', 'Rest day'),
 
   // Auth and onboarding

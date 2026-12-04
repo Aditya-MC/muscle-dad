@@ -8,6 +8,7 @@ import { createLogsRepo } from './repositories/logs.js';
 import { createNotificationsRepo } from './repositories/notifications.js';
 import { createMusclesRepo } from './repositories/muscles.js';
 import { createPlansRepo } from './repositories/plans.js';
+import { createPrsRepo } from './repositories/prs.js';
 import { createRefreshTokensRepo } from './repositories/refresh-tokens.js';
 import { createUsersRepo } from './repositories/users.js';
 import { createAccountService } from './services/account.js';
@@ -15,6 +16,7 @@ import { createAuthService } from './services/auth.js';
 import { createLogsService } from './services/logs.js';
 import { createExportService } from './services/export.js';
 import { createPlansService } from './services/plans.js';
+import { createPrsService } from './services/prs.js';
 import { createPushService } from './services/push.js';
 import { createRemindersService } from './services/reminders.js';
 import { createStatsService } from './services/stats.js';
@@ -39,6 +41,7 @@ export function createServices(db: Db, env: Env, opts: ServiceOptions = {}) {
     logs: createLogsRepo(db),
     exportRepo: createExportRepo(db),
     notifications: createNotificationsRepo(db),
+    prs: createPrsRepo(db),
   };
   const account = createAccountService({ users: repos.users });
   const plans = createPlansService({ plans: repos.plans, muscles: repos.muscles, account, now });
@@ -50,7 +53,9 @@ export function createServices(db: Db, env: Env, opts: ServiceOptions = {}) {
     account,
     now,
   });
+  const prs = createPrsService({ prs: repos.prs, muscles: repos.muscles, account, now });
   const exporter = createExportService({
+    prs: repos.prs,
     exportRepo: repos.exportRepo,
     logs: repos.logs,
     plans,
@@ -89,6 +94,7 @@ export function createServices(db: Db, env: Env, opts: ServiceOptions = {}) {
     exporter,
     push,
     reminders,
+    prs,
   };
 }
 export type Services = ReturnType<typeof createServices>;

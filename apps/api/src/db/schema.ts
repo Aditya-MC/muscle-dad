@@ -6,6 +6,7 @@ import {
   date,
   index,
   integer,
+  numeric,
   pgTable,
   primaryKey,
   smallint,
@@ -173,5 +174,32 @@ export const notificationLog = pgTable(
     unique('notification_log_user_kind_date_uq').on(t.userId, t.kind, t.localDate),
     index('notification_log_user_date_idx').on(t.userId, t.localDate),
     check('notification_log_kind_ck', sql`${t.kind} in ('planned_reminder', 'neglect_nudge')`),
+  ],
+);
+
+export const personalRecords = pgTable(
+  'personal_records',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    muscleId: integer('muscle_id')
+      .notNull()
+      .references(() => muscleGroups.id, { onDelete: 'restrict' }),
+    exercise: text('exercise').notNull(),
+    weight: numeric('weight', { precision: 7, scale: 2 }).notNull(),
+    unit: text('unit').notNull(),
+    reps: smallint('reps').notNull(),
+    achievedOn: date('achieved_on', { mode: 'string' }).notNull(),
+    note: text('note'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('personal_records_user_idx').on(t.userId, t.muscleId),
+    check('personal_records_unit_ck', sql`${t.unit} in ('kg', 'lb')`),
+    check('personal_records_reps_ck', sql`${t.reps} between 1 and 100`),
+    check('personal_records_weight_ck', sql`${t.weight} >= 0`),
+    check('personal_records_exercise_len_ck', sql`char_length(${t.exercise}) between 1 and 60`),
   ],
 );
