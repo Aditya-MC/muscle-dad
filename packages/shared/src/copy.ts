@@ -45,7 +45,7 @@ export const catalog = {
         : `${count} of ${total} done. Keep going, champ.`,
     ({ count, total }: Progress) => `${count} of ${total} done`,
   ),
-  markAllDone: e('Done with everything', 'Done with everything'),
+  markAllDone: e('All Done', 'All Done'),
   excuseToday: e('Excuse today', 'Excuse today'),
   unexcuseToday: e('I’m back, undo excuse', 'Undo excuse'),
   excusedToday: e(

@@ -32,7 +32,7 @@ test.describe('core flows', () => {
     await chest.click();
     await expect(chest).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText(/1 of 2 done/)).toBeVisible();
-    await page.getByRole('button', { name: 'Done with everything' }).click();
+    await page.getByRole('button', { name: 'All Done' }).click();
     await expect(page.getByText(/That’s my champ\./)).toBeVisible();
     await expect(page.getByText(/2 of 2 done/)).toBeVisible();
   });

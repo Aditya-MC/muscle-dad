@@ -77,14 +77,15 @@ docs/             deployment.md, offline.md, pwa-testing.md
 
 ## Design
 
-Minimal premium (branch `design/minimal-premium`): pure black canvas, soft graphite surfaces with
-no visible borders, rounded-3xl cards, pill buttons, Poppins with bold italic headings, one blue
-for actions, and a pastel colour per muscle (`apps/web/src/lib/muscleColors.ts`, always with dark
-ink). Today is deliberately quiet: glowing progress ring with the body figure inside, title, three
-stats, muscle tags, one catch-up line (full plan in a sheet), top 3 lifts. Bottom bar is
-icon-only (labels are `sr-only`). Tokens live in `apps/web/src/styles/index.css`: `accent` is a
-fill with `accent-ink` text; `accent-fg` is accent-coloured text readable on the background.
-Danger buttons use `bad-bg`/`bad-ink`. New devices default to the dark theme.
+Red and black (branch `design/minimal-premium`), no gradients anywhere: pure black canvas,
+graphite surfaces without borders, Poppins with bold italic headings, one red (`accent`
+#e10600 with white ink; `accent-fg` #ff4d4f for red text on black). Muscles use the same red
+everywhere (`lib/muscleColors.ts`): solid when done, outline when pending. Status tokens stay in
+the palette (good = white, warn = grey, bad = red) and always come with a symbol or text.
+Today: flat red progress ring edge to edge with the body figure inside, title, three stats, a
+full-width 2-column grid of rectangular muscle buttons and All Done / Excuse, one catch-up
+line (full plan in a sheet), top 3 lifts. Bottom bar is icon-only (labels are `sr-only`).
+New devices default to the dark theme.
 
 ## Personal records
 

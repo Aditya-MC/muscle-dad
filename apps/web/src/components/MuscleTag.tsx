@@ -28,7 +28,7 @@ export function MuscleTag({
       onClick={onToggle}
       style={{ '--tag': color, ...(done ? { color: MUSCLE_INK } : {}) } as CSSProperties}
       className={cx(
-        'inline-flex min-h-12 select-none items-center gap-2 rounded-full border-2 px-5 font-semibold transition-[background-color,transform] duration-150 active:scale-95',
+        'flex min-h-14 w-full select-none items-center justify-center gap-2 rounded-lg border-2 px-4 font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98]',
         done
           ? 'border-[var(--tag)] bg-[var(--tag)]'
           : 'border-[var(--tag)] bg-transparent text-ink',

@@ -2,10 +2,11 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* Design tokens: minimal premium. Pure black canvas, soft graphite surfaces without visible
-   borders, one blue for actions, pastel colours per muscle (see lib/muscleColors.ts).
+/* Design tokens: red and black, no gradients. Pure black canvas, graphite surfaces without
+   borders, one red for actions and progress. Status colours stay in the palette: good = white,
+   warn = grey, bad = red; they always come with a symbol or text, never colour alone.
    [data-theme] is set before first paint (index.html). `accent` is a fill (with `accent-ink`
-   text on it); `accent-fg` is accent-coloured text that stays readable on the background. */
+   text on it); `accent-fg` is red text that stays readable on the background. */
 :root {
   --md-bg: #f4f4f6;
   --md-surface: #ffffff;
@@ -13,23 +14,22 @@
   --md-text: #0b0b0d;
   --md-muted: #5a5f6a;
   --md-line: #e2e2e8;
-  --md-accent: #2a52f0;
+  --md-accent: #d90429;
   --md-accent-ink: #ffffff;
-  --md-accent-fg: #2a52f0;
-  --md-accent-soft: #e4e9ff;
-  --md-good: #1f8a55;
-  --md-good-ink: #1d6b45;
-  --md-good-bg: #d9f2e5;
-  --md-warn: #c27000;
-  --md-warn-ink: #8a4b00;
-  --md-warn-bg: #fbe8cf;
-  --md-bad: #c62828;
-  --md-bad-ink: #a32020;
-  --md-bad-bg: #fbdcdc;
-  --md-focus: #2a52f0;
+  --md-accent-fg: #c1121f;
+  --md-accent-soft: #fde2e4;
+  --md-good: #0b0b0d;
+  --md-good-ink: #0b0b0d;
+  --md-good-bg: #e9e9ee;
+  --md-warn: #6b6b74;
+  --md-warn-ink: #55555e;
+  --md-warn-bg: #f0f0f3;
+  --md-bad: #c1121f;
+  --md-bad-ink: #a10d1a;
+  --md-bad-bg: #fde2e4;
+  --md-focus: #c1121f;
   --md-body: #d9dbe1;
   --md-muscle: #c3c6cf;
-  --md-glow: rgba(42, 82, 240, 0.1);
   color-scheme: light;
 }
 
@@ -40,23 +40,22 @@
   --md-text: #f5f5f7;
   --md-muted: #8b8b94;
   --md-line: #232327;
-  --md-accent: #2f5bff;
+  --md-accent: #e10600;
   --md-accent-ink: #ffffff;
-  --md-accent-fg: #8ea6ff;
-  --md-accent-soft: #141a33;
-  --md-good: #3ecf8e;
-  --md-good-ink: #6be3a8;
-  --md-good-bg: #10291d;
-  --md-warn: #ff9f43;
-  --md-warn-ink: #ffb870;
-  --md-warn-bg: #33210d;
-  --md-bad: #ff5c5c;
-  --md-bad-ink: #ff8a8a;
-  --md-bad-bg: #3a1414;
-  --md-focus: #8ea6ff;
+  --md-accent-fg: #ff4d4f;
+  --md-accent-soft: #2a0a0c;
+  --md-good: #f5f5f7;
+  --md-good-ink: #f5f5f7;
+  --md-good-bg: #232327;
+  --md-warn: #8b8b94;
+  --md-warn-ink: #b8b8c0;
+  --md-warn-bg: #1a1a1d;
+  --md-bad: #ff4d4f;
+  --md-bad-ink: #ff6b6b;
+  --md-bad-bg: #2a0a0c;
+  --md-focus: #ff4d4f;
   --md-body: #1c1c20;
   --md-muscle: #2c2c32;
-  --md-glow: rgba(143, 155, 255, 0.12);
   color-scheme: dark;
 }
 
@@ -195,9 +194,9 @@
 }
 
 /* Minimal premium surfaces */
+/* Kept as a hook for hero cards; flat by design (no gradients). */
 .card-glow {
-  background:
-    radial-gradient(110% 80% at 50% 20%, var(--md-glow), transparent 70%), var(--md-surface);
+  background: var(--md-surface);
 }
 .hero-title {
   font-family: var(--font-display);
@@ -205,19 +204,6 @@
   font-style: italic;
   letter-spacing: -0.015em;
   line-height: 1.05;
-}
-
-/* Glowing progress ring (hero). The arc is an SVG; this is the soft halo behind it. */
-.md-ring-halo {
-  background: conic-gradient(from 200deg, #7ef0e0, #8f9bff, #f39cff, #7ef0e0);
-  filter: blur(34px);
-  opacity: 0.45;
-  animation: md-spin 14s linear infinite;
-}
-@keyframes md-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* Body map: each muscle group sets --mc (its pastel colour). */

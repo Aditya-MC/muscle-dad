@@ -26,6 +26,7 @@ import {
 } from '../../data/queries';
 import { useCopy } from '../../lib/copy';
 import { formatDate, longDate } from '../../lib/dates';
+import { cx } from '../../lib/cx';
 import { tick } from '../../lib/haptics';
 import { MUSCLE_INK, muscleColor } from '../../lib/muscleColors';
 import { ChevronRight } from '../../shell/icons';
@@ -297,9 +298,14 @@ export default function TodayPage() {
       <InstallBanner />
 
       {training && (
-        <ul className="mb-4 flex flex-wrap justify-center gap-2" aria-label="Today’s muscles">
-          {planned.map((m) => (
-            <li key={m.slug}>
+        <ul className="mb-3 grid grid-cols-2 gap-3" aria-label="Today’s muscles">
+          {planned.map((m, i) => (
+            <li
+              key={m.slug}
+              className={
+                planned.length % 2 === 1 && i === planned.length - 1 ? 'col-span-2' : undefined
+              }
+            >
               <MuscleTag
                 slug={m.slug}
                 name={m.name}
@@ -312,15 +318,20 @@ export default function TodayPage() {
         </ul>
       )}
 
-      <div className="mb-6 flex justify-center gap-2">
+      <div className="mb-6 grid grid-cols-2 gap-3">
         {day.excused ? (
-          <Button onClick={() => save({ excused: false })}>{copy.unexcuseToday}</Button>
+          <Button
+            className="col-span-2 min-h-14 rounded-lg!"
+            onClick={() => save({ excused: false })}
+          >
+            {copy.unexcuseToday}
+          </Button>
         ) : (
           <>
             {training && (
               <Button
                 variant="primary"
-                className="whitespace-nowrap"
+                className="min-h-14 whitespace-nowrap rounded-lg!"
                 disabled={allDone}
                 onClick={() => {
                   tick();
@@ -331,8 +342,7 @@ export default function TodayPage() {
               </Button>
             )}
             <Button
-              variant="ghost"
-              className="whitespace-nowrap px-3 text-muted"
+              className={cx('min-h-14 whitespace-nowrap rounded-lg!', !training && 'col-span-2')}
               onClick={() => save({ excused: true })}
             >
               {copy.excuseToday}
@@ -357,9 +367,14 @@ export default function TodayPage() {
             {loggedExtras.length > 0 && ` (${loggedExtras.length} logged)`}
           </Button>
           {(showExtras || loggedExtras.length > 0) && (
-            <ul className="mt-2 flex flex-wrap justify-center gap-2" aria-label="Other muscles">
-              {extras.map((m) => (
-                <li key={m.slug}>
+            <ul className="mt-2 grid grid-cols-2 gap-3" aria-label="Other muscles">
+              {extras.map((m, i) => (
+                <li
+                  key={m.slug}
+                  className={
+                    extras.length % 2 === 1 && i === extras.length - 1 ? 'col-span-2' : undefined
+                  }
+                >
                   <MuscleTag
                     slug={m.slug}
                     name={m.name}

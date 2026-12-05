@@ -1,9 +1,6 @@
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
-/**
- * Hero ring: a soft rotating halo behind a gradient progress arc, with content in the middle.
- * The halo honours reduced motion (global rule stops animations).
- */
+/** Hero ring: a flat red progress arc on a dark track, with content in the middle. */
 export function ProgressRing({
   value,
   max,
@@ -19,7 +16,6 @@ export function ProgressRing({
   valueText: string;
   children?: ReactNode;
 }) {
-  const gradientId = useId();
   const stroke = 10;
   const r = (size - stroke) / 2 - 6;
   const c = 2 * Math.PI * r;
@@ -36,20 +32,11 @@ export function ProgressRing({
       aria-valuenow={value}
       aria-valuetext={valueText}
     >
-      <div aria-hidden="true" className="md-ring-halo absolute inset-6 rounded-full" />
-      <div aria-hidden="true" className="absolute inset-3 rounded-full bg-bg" />
       <svg
         aria-hidden="true"
         className="absolute inset-0 h-full w-full -rotate-90"
         viewBox={`0 0 ${size} ${size}`}
       >
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#7ef0e0" />
-            <stop offset="50%" stopColor="#8f9bff" />
-            <stop offset="100%" stopColor="#f39cff" />
-          </linearGradient>
-        </defs>
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -63,7 +50,7 @@ export function ProgressRing({
           cy={size / 2}
           r={r}
           fill="none"
-          stroke={`url(#${gradientId})`}
+          stroke="var(--md-accent)"
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={`${c * frac} ${c}`}
