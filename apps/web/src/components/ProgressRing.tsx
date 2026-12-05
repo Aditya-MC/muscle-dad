@@ -27,7 +27,8 @@ export function ProgressRing({
   return (
     <div
       className="relative mx-auto grid place-items-center"
-      style={{ width: size, height: size }}
+      // Full size where it fits, shrinks with the screen on narrow phones.
+      style={{ width: '100%', maxWidth: size, aspectRatio: '1 / 1' }}
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}
@@ -37,7 +38,11 @@ export function ProgressRing({
     >
       <div aria-hidden="true" className="md-ring-halo absolute inset-6 rounded-full" />
       <div aria-hidden="true" className="absolute inset-3 rounded-full bg-bg" />
-      <svg aria-hidden="true" className="absolute inset-0 -rotate-90" width={size} height={size}>
+      <svg
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full -rotate-90"
+        viewBox={`0 0 ${size} ${size}`}
+      >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#7ef0e0" />

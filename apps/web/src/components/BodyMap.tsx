@@ -87,7 +87,7 @@ function View({
     <div className="flex flex-col items-center gap-1">
       <svg
         viewBox={`0 0 ${W} 340`}
-        className={cx('h-auto w-full', compact ? 'max-w-[100px]' : 'max-w-[150px]')}
+        className={cx('h-auto w-full', compact ? 'max-w-[132px]' : 'max-w-[150px]')}
         aria-hidden="true"
         focusable="false"
       >

@@ -244,22 +244,29 @@ export default function TodayPage() {
     <>
       {header}
 
-      <ProgressRing
-        size={296}
-        value={training ? doneCount : 0}
-        max={training ? planned.length : 1}
-        label="Muscles done today"
-        valueText={
-          training ? `${doneCount} of ${planned.length} done` : day.excused ? 'Excused' : 'Rest day'
-        }
-      >
-        <BodyMap
-          compact
-          states={states}
-          onToggle={day.excused ? undefined : onToggle}
-          summary={summary}
-        />
-      </ProgressRing>
+      {/* Edge to edge: the ring bleeds past the page padding. */}
+      <div className="-mx-4">
+        <ProgressRing
+          size={400}
+          value={training ? doneCount : 0}
+          max={training ? planned.length : 1}
+          label="Muscles done today"
+          valueText={
+            training
+              ? `${doneCount} of ${planned.length} done`
+              : day.excused
+                ? 'Excused'
+                : 'Rest day'
+          }
+        >
+          <BodyMap
+            compact
+            states={states}
+            onToggle={day.excused ? undefined : onToggle}
+            summary={summary}
+          />
+        </ProgressRing>
+      </div>
 
       <div className="mb-6 mt-2 text-center">
         <h1 className="hero-title text-[2rem]">
