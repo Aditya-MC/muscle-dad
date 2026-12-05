@@ -245,7 +245,7 @@ export default function TodayPage() {
       {header}
 
       {/* Edge to edge: the ring bleeds past the page padding. */}
-      <div className="-mx-4">
+      <div className="-mx-4 overflow-hidden">
         <ProgressRing
           size={400}
           value={training ? doneCount : 0}
