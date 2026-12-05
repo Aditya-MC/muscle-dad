@@ -245,6 +245,7 @@ export default function TodayPage() {
       {header}
 
       <ProgressRing
+        size={296}
         value={training ? doneCount : 0}
         max={training ? planned.length : 1}
         label="Muscles done today"
