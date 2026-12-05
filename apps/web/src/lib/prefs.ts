@@ -9,6 +9,8 @@ export interface Prefs {
   installDismissedAt: number | null;
   /** Last weight unit used for PRs. */
   prUnit: 'kg' | 'lb';
+  /** Let the catch-up planner use rest days. */
+  catchUpRestDays: boolean;
 }
 
 const KEY = 'md.prefs';
@@ -18,6 +20,7 @@ const DEFAULTS: Prefs = {
   haptics: true,
   installDismissedAt: null,
   prUnit: 'kg',
+  catchUpRestDays: false,
 };
 
 function read(): Prefs {

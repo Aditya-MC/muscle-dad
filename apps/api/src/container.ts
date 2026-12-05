@@ -3,6 +3,7 @@ import type { Env } from './env.js';
 import type { FastifyBaseLogger } from 'fastify';
 import { createWebPushSender, disabledPushSender, type PushSender } from './lib/push-sender.js';
 import { TokenSigner } from './lib/tokens.js';
+import { createCatchUpRepo } from './repositories/catchup.js';
 import { createExportRepo } from './repositories/export.js';
 import { createLogsRepo } from './repositories/logs.js';
 import { createNotificationsRepo } from './repositories/notifications.js';
@@ -13,6 +14,7 @@ import { createRefreshTokensRepo } from './repositories/refresh-tokens.js';
 import { createUsersRepo } from './repositories/users.js';
 import { createAccountService } from './services/account.js';
 import { createAuthService } from './services/auth.js';
+import { createCatchUpService } from './services/catchup.js';
 import { createLogsService } from './services/logs.js';
 import { createExportService } from './services/export.js';
 import { createPlansService } from './services/plans.js';
@@ -42,11 +44,20 @@ export function createServices(db: Db, env: Env, opts: ServiceOptions = {}) {
     exportRepo: createExportRepo(db),
     notifications: createNotificationsRepo(db),
     prs: createPrsRepo(db),
+    catchUp: createCatchUpRepo(db),
   };
   const account = createAccountService({ users: repos.users });
   const plans = createPlansService({ plans: repos.plans, muscles: repos.muscles, account, now });
-  const logs = createLogsService({ logs: repos.logs, muscles: repos.muscles, plans, account, now });
+  const logs = createLogsService({
+    logs: repos.logs,
+    catchUp: repos.catchUp,
+    muscles: repos.muscles,
+    plans,
+    account,
+    now,
+  });
   const stats = createStatsService({
+    catchUp: repos.catchUp,
     logs: repos.logs,
     muscles: repos.muscles,
     plans,
@@ -55,6 +66,7 @@ export function createServices(db: Db, env: Env, opts: ServiceOptions = {}) {
   });
   const prs = createPrsService({ prs: repos.prs, muscles: repos.muscles, account, now });
   const exporter = createExportService({
+    catchUp: repos.catchUp,
     prs: repos.prs,
     exportRepo: repos.exportRepo,
     logs: repos.logs,
@@ -73,6 +85,7 @@ export function createServices(db: Db, env: Env, opts: ServiceOptions = {}) {
       : disabledPushSender);
   const push = createPushService({ repo: repos.notifications, sender });
   const reminders = createRemindersService({
+    catchUp: repos.catchUp,
     repo: repos.notifications,
     push,
     plans,
@@ -81,6 +94,15 @@ export function createServices(db: Db, env: Env, opts: ServiceOptions = {}) {
     stats,
     now,
     ...(opts.log ? { log: opts.log } : {}),
+  });
+  const catchUp = createCatchUpService({
+    repo: repos.catchUp,
+    logs: repos.logs,
+    muscles: repos.muscles,
+    plans,
+    prs: repos.prs,
+    account,
+    now,
   });
   return {
     signer,
@@ -95,6 +117,7 @@ export function createServices(db: Db, env: Env, opts: ServiceOptions = {}) {
     push,
     reminders,
     prs,
+    catchUp,
   };
 }
 export type Services = ReturnType<typeof createServices>;

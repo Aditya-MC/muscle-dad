@@ -270,6 +270,12 @@ export default function SettingsPage() {
           onChange={setDadVoice}
         />
         <Switch
+          label="Use rest days for catch-ups"
+          description="Let the catch-up plan add missed muscles to your rest days."
+          checked={p.catchUpRestDays}
+          onChange={(catchUpRestDays) => prefs.set({ catchUpRestDays })}
+        />
+        <Switch
           label="Haptics"
           description="A small tick when you mark a muscle. Off when reduced motion is on."
           checked={p.haptics}

@@ -1,7 +1,7 @@
 import {
   addDays,
   eachDate,
-  plannedFor,
+  plannedOn,
   todayIn,
   type DayEntry,
   type LogsResponse,
@@ -9,6 +9,7 @@ import {
   type PutLogResponse,
 } from '@muscle-dad/shared';
 import { AppError } from '../lib/errors.js';
+import type { CatchUpRepo } from '../repositories/catchup.js';
 import type { DayLogRow, LogsRepo } from '../repositories/logs.js';
 import type { MusclesRepo } from '../repositories/muscles.js';
 import type { AccountService } from './account.js';
@@ -18,10 +19,16 @@ import { resolveMuscleIds } from './plans.js';
 /** Dates up to this many days after "today" are accepted (device/profile timezone slop). */
 const FUTURE_SLACK_DAYS = 1;
 
-function entry(date: string, planned: string[], log: DayLogRow | undefined): DayEntry {
+function entry(
+  date: string,
+  planned: string[],
+  log: DayLogRow | undefined,
+  extras: readonly string[] = [],
+): DayEntry {
   return {
     date,
     planned,
+    extras: [...extras],
     logged: Boolean(log),
     excused: log?.excused ?? false,
     note: log?.note ?? null,
@@ -32,6 +39,7 @@ function entry(date: string, planned: string[], log: DayLogRow | undefined): Day
 
 export function createLogsService(deps: {
   logs: LogsRepo;
+  catchUp: CatchUpRepo;
   muscles: MusclesRepo;
   plans: PlansService;
   account: AccountService;
@@ -49,8 +57,12 @@ export function createLogsService(deps: {
   }
 
   async function dayEntry(userId: string, date: string): Promise<DayEntry> {
-    const [versions, log] = await Promise.all([plans.versionsFor(userId), logs.get(userId, date)]);
-    return entry(date, plannedFor(versions, date), log);
+    const [versions, log, extras] = await Promise.all([
+      plans.versionsFor(userId),
+      logs.get(userId, date),
+      deps.catchUp.extras(userId, date, date),
+    ]);
+    return entry(date, plannedOn(versions, extras, date), log, extras[date]);
   }
 
   async function assertNotFuture(userId: string, date: string): Promise<void> {
@@ -63,15 +75,18 @@ export function createLogsService(deps: {
   return {
     /** Every date in range, with the planned muscles resolved from the plan in effect then. */
     async range(userId: string, from: string, to: string): Promise<LogsResponse> {
-      const [tz, versions, rows] = await Promise.all([
+      const [tz, versions, rows, extras] = await Promise.all([
         account.timezoneOf(userId),
         plans.versionsFor(userId),
         logs.listRange(userId, from, to),
+        deps.catchUp.extras(userId, from, to),
       ]);
       const byDate = new Map(rows.map((r) => [r.date, r]));
       return {
         today: todayIn(tz, now()),
-        days: eachDate(from, to).map((d) => entry(d, plannedFor(versions, d), byDate.get(d))),
+        days: eachDate(from, to).map((d) =>
+          entry(d, plannedOn(versions, extras, d), byDate.get(d), extras[d]),
+        ),
       };
     },
 

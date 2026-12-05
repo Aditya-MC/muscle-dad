@@ -17,6 +17,7 @@ import { useLogs, useMuscles, usePlan, usePrs, useToday } from '../../data/queri
 import { useCopy } from '../../lib/copy';
 import { longDate } from '../../lib/dates';
 import { tick } from '../../lib/haptics';
+import { CatchUpCard } from '../catchup/CatchUpCard';
 import { InstallBanner } from '../pwa/InstallBanner';
 
 function TodaySkeleton() {
@@ -147,6 +148,7 @@ export default function TodayPage() {
     note: null,
     logged: false,
     updatedAt: null,
+    extras: [],
   };
   const bySlug = new Map(muscles.data.map((m) => [m.slug, m]));
   const planned = day.planned.map((s) => bySlug.get(s)).filter((m): m is Muscle => Boolean(m));
@@ -260,6 +262,7 @@ export default function TodayPage() {
                 name={m.name}
                 done={day.muscles.includes(m.slug)}
                 onToggle={() => onToggle(m.slug)}
+                {...(day.extras.includes(m.slug) ? { badge: copy.catchUpBadge } : {})}
               />
             </li>
           ))}
@@ -288,6 +291,8 @@ export default function TodayPage() {
           </Button>
         </div>
       )}
+
+      <CatchUpCard />
 
       {planned.length > 0 && !day.excused && <TodaysLifts muscles={planned} />}
 

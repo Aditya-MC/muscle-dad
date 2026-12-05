@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type {
+  CatchUpResponse,
   PrListResponse,
   LogsResponse,
   Muscle,
@@ -9,6 +10,7 @@ import type {
 } from '@muscle-dad/shared';
 import { useAuth } from '../auth/AuthProvider';
 import { api } from '../lib/api';
+import { usePrefs } from '../lib/prefs';
 import { clientToday, fourWeekRange } from '../lib/dates';
 import { overlayPending } from '../offline/outbox';
 
@@ -22,6 +24,8 @@ export const keys = {
   stats: (window: number) => ['stats', window] as const,
   notificationSettings: ['notification-settings'] as const,
   prs: ['prs'] as const,
+  catchUpAll: ['catchup'] as const,
+  catchUp: (allowRestDays: boolean) => ['catchup', allowRestDays] as const,
 };
 
 export function useMuscles() {
@@ -55,6 +59,15 @@ export function usePrs() {
   return useQuery({
     queryKey: keys.prs,
     queryFn: () => api<PrListResponse>('/prs').then((r) => r.prs),
+  });
+}
+
+/** Catch-up suggestions; honours the "use rest days" setting. */
+export function useCatchUp() {
+  const { catchUpRestDays } = usePrefs();
+  return useQuery({
+    queryKey: keys.catchUp(catchUpRestDays),
+    queryFn: () => api<CatchUpResponse>(`/catchup?allowRestDays=${catchUpRestDays}`),
   });
 }
 

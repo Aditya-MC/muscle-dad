@@ -220,3 +220,37 @@ test.describe('My PRs', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Chest\s*\+\s*Triceps/i);
   });
 });
+
+test.describe('Catch-up plan', () => {
+  test('suggests a slot for yesterday’s missed muscle with reasons, and accepting books it', async ({
+    page,
+  }) => {
+    test.skip(todayIndexUtc() === 0, 'On Mondays nothing this week has been missed yet');
+    const request = page.request;
+    const user = await registerApi(request);
+    const order = ['chest', 'back', 'quads', 'shoulders', 'hamstrings', 'biceps', 'core'];
+    const names = ['Chest', 'Back', 'Quads', 'Shoulders', 'Hamstrings', 'Biceps', 'Core'];
+    await putPlan(
+      request,
+      user,
+      order.map((m) => [m]),
+    );
+    await backdatePlan(user.email);
+    const missed = names[(todayIndexUtc() + 6) % 7] as string;
+
+    await openApp(page, '/today');
+    const card = page.getByRole('region', { name: 'Catch-up plan' });
+    await expect(card).toBeVisible();
+    // Nothing was logged this week, so every past day is a miss; yesterday's muscle is among them.
+    await expect(card).toContainText(/You missed .* this week/);
+    await expect(card).toContainText(missed);
+    await card.getByRole('button', { name: 'Why?' }).first().click();
+    await expect(card).toContainText(/Missed on .*day\./);
+    await expect(card).toContainText('Only planned once a week');
+
+    await card.getByRole('button', { name: 'Accept plan' }).click();
+    await expect(page.getByText('Booked. Dad’s holding you to it.')).toBeVisible();
+    await expect(card).toContainText(new RegExp(`${missed} booked for`));
+    await expect(card.getByRole('button', { name: `Undo ${missed} catch-up` })).toBeVisible();
+  });
+});

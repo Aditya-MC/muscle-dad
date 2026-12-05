@@ -4,13 +4,14 @@ import {
   isInQuietHours,
   isReminderDue,
   pickNeglectedMuscle,
-  plannedFor,
+  plannedOn,
   zonedNow,
   type NotificationKind,
   type PushPayload,
   type ReminderJobResponse,
 } from '@muscle-dad/shared';
 import type { FastifyBaseLogger } from 'fastify';
+import type { CatchUpRepo } from '../repositories/catchup.js';
 import type { LogsRepo } from '../repositories/logs.js';
 import type { MusclesRepo } from '../repositories/muscles.js';
 import type { NotificationsRepo, ReminderCandidate } from '../repositories/notifications.js';
@@ -38,6 +39,7 @@ export function createRemindersService(deps: {
   push: PushService;
   plans: PlansService;
   logs: LogsRepo;
+  catchUp: CatchUpRepo;
   muscles: MusclesRepo;
   stats: StatsService;
   now: () => Date;
@@ -70,12 +72,14 @@ export function createRemindersService(deps: {
     const outcomes: Outcome[] = [];
 
     if (s.plannedReminder) {
-      const [versions, todayLog, muscleList] = await Promise.all([
+      const [versions, todayLog, muscleList, extras] = await Promise.all([
         plans.versionsFor(c.userId),
         logs.get(c.userId, date),
         muscles.list(),
+        deps.catchUp.extras(c.userId, date, date),
       ]);
-      const planned = plannedFor(versions, date);
+      // Includes accepted catch-ups for today.
+      const planned = plannedOn(versions, extras, date);
       const remaining = planned.filter((m) => !todayLog?.muscles.includes(m));
       if (planned.length > 0 && remaining.length > 0 && !todayLog?.excused) {
         const names = new Map(muscleList.map((m) => [m.slug, m.name]));

@@ -1,12 +1,14 @@
 import type { ExportRepo } from '../repositories/export.js';
 import type { LogsRepo } from '../repositories/logs.js';
 import type { PrsRepo } from '../repositories/prs.js';
+import type { CatchUpRepo } from '../repositories/catchup.js';
 import type { AccountService } from './account.js';
 import type { PlansService } from './plans.js';
 
 export function createExportService(deps: {
   exportRepo: ExportRepo;
   prs: PrsRepo;
+  catchUp: CatchUpRepo;
   logs: LogsRepo;
   plans: PlansService;
   account: AccountService;
@@ -16,13 +18,14 @@ export function createExportService(deps: {
   return {
     /** Everything stored about the user, as plain JSON. Secrets (hashes, keys) are excluded. */
     async build(userId: string) {
-      const [user, history, logs, settings, subscriptions, prs] = await Promise.all([
+      const [user, history, logs, settings, subscriptions, prs, extras] = await Promise.all([
         deps.account.get(userId),
         deps.plans.history(userId),
         deps.logs.listRange(userId, '0001-01-01', '9999-12-31'),
         deps.exportRepo.notificationSettings(userId),
         deps.exportRepo.pushSubscriptions(userId),
         deps.prs.list(userId),
+        deps.catchUp.extras(userId, '0001-01-01', '9999-12-31'),
       ]);
       return {
         exportedAt: now().toISOString(),
@@ -47,6 +50,7 @@ export function createExportService(deps: {
               dadVoice: settings.dadVoice,
             }
           : null,
+        catchUps: extras,
         personalRecords: prs.map(({ id: _id, ...rest }) => rest),
         pushSubscriptions: subscriptions.map((s) => ({
           endpoint: s.endpoint,

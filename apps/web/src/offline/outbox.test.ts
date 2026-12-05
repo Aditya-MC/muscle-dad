@@ -154,6 +154,7 @@ describe('outbox', () => {
           note: null,
           logged: false,
           updatedAt: null,
+          extras: [],
         },
       ],
     };

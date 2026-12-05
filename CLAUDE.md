@@ -90,12 +90,35 @@ New devices default to the dark theme.
 best-set logic (compares in kg, then reps; names are matched case/space-insensitively) and
 `isNewPr`. Adding a PR needs a connection (it doesn't go through the outbox).
 
+## Catch-up planner (packages/shared/src/catchup.ts)
+
+Deterministic algorithm, no AI. `planCatchUp` finds this week's misses (Monday to yesterday,
+excused days and anything made up later excluded) and places them between today and Sunday
+(or the next 7 days when fewer than 2 days are left).
+
+- Hard rules: per-muscle minimum rest from every logged and planned session (`MUSCLE_INFO`), at
+  most 2 large muscles a day, never past the person's capacity, rest days only if allowed.
+- Scoring: synergists (`SECONDARY_LOAD`, e.g. triceps with chest), same group, antagonists,
+  no pre-fatigue the day before a session that works it, recovery margin, and days the person
+  reliably trains. Exhaustive branch-and-bound over muscle -> day or skip.
+- Adapts via `buildTrainingProfile` (last 8 weeks): weekday reliability, capacity (p75 of
+  muscles finished per session), hit rate (weak spots get priority), imbalance between
+  opposites, stalled PRs (no new best in 6 weeks).
+- Every suggestion and every unplaced/not-needed muscle carries plain-English reasons.
+- Accepted catch-ups live in `plan_extras` (never rewrite plan versions). `plannedOn(versions,
+extras, date)` must be used wherever planned muscles are needed (logs, stats, reminders): a
+  skipped catch-up counts as missed; the original miss stays. Stats report `catchUp` made-up
+  totals. Dismissals are per week (`catchup_dismissals`).
+- API: `GET /catchup?allowRestDays=`, `POST`/`DELETE /catchup/accept`, `POST /catchup/dismiss`.
+- The randomized test in `catchup.test.ts` checks 300 plans never break a hard rule; keep it
+  passing when changing weights.
+
 ## Business rules (implemented once in packages/shared/src/stats.ts)
 
 - Window: last N days (default 28) ending today in the user's timezone. Skip future dates and
   excused days.
 - Planned muscles for a date come from the plan version in effect on that date (latest
-  `effective_from <= date`) for that date's weekday.
+  `effective_from <= date`) for that date's weekday, plus accepted catch-ups for that date.
 - Past day: every planned muscle counts as planned, and as done only if logged that day.
 - Today: only muscles already logged count (as planned and done). Unlogged ones are pending,
   not missed.

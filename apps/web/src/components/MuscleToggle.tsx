@@ -8,7 +8,10 @@ export function MuscleToggle({
   onToggle,
   size = 'lg',
   disabled,
+  badge,
 }: {
+  /** Small label under the name, e.g. "Catch-up". */
+  badge?: string;
   name: string;
   done: boolean;
   onToggle: () => void;
@@ -37,6 +40,11 @@ export function MuscleToggle({
         )}
       >
         {name}
+        {badge && (
+          <span className="mt-0.5 block w-fit rounded-full border border-accent px-2 py-0.5 font-sans text-xs font-bold normal-case tracking-normal text-accent-fg">
+            {badge}
+          </span>
+        )}
       </span>
       <span className="flex items-center gap-2">
         {size === 'lg' && (

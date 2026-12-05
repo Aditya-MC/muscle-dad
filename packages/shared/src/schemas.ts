@@ -141,6 +141,8 @@ export const DayEntrySchema = DayLogSchema.extend({
   planned: z.array(z.string()),
   /** False when no log row exists (the other fields are then defaults). */
   logged: z.boolean(),
+  /** Accepted catch-up muscles for this date (also included in `planned`). */
+  extras: z.array(z.string()).default([]),
 });
 export type DayEntry = z.infer<typeof DayEntrySchema>;
 
@@ -179,6 +181,7 @@ export const StatsResponseSchema = z.object({
   muscles: z.array(MuscleStatSchema),
   planGaps: z.object({ notPlanned: z.array(z.string()), oncePerWeek: z.array(z.string()) }),
   streak: z.number().int(),
+  catchUp: z.object({ scheduled: z.number().int(), done: z.number().int() }),
   weekly: z.array(
     z.object({
       weekStart: IsoDateSchema,
@@ -246,3 +249,63 @@ export const ReminderJobResponseSchema = z.object({
   hasMore: z.boolean(),
 });
 export type ReminderJobResponse = z.infer<typeof ReminderJobResponseSchema>;
+
+// ---------- catch-up ----------
+
+export const CatchUpQuerySchema = z.object({
+  allowRestDays: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v === 'true'),
+});
+
+const NamedSlug = z.object({ slug: z.string(), name: z.string() });
+
+export const CatchUpResponseSchema = z.object({
+  today: IsoDateSchema,
+  missedFrom: IsoDateSchema,
+  until: IsoDateSchema,
+  missed: z.array(
+    NamedSlug.extend({
+      missedOn: z.array(IsoDateSchema),
+      priority: z.number(),
+      reasons: z.array(z.string()),
+    }),
+  ),
+  suggestions: z.array(
+    NamedSlug.extend({
+      date: IsoDateSchema,
+      joins: z.array(z.string()),
+      restDay: z.boolean(),
+      score: z.number(),
+      reasons: z.array(z.string()),
+    }),
+  ),
+  notNeeded: z.array(NamedSlug.extend({ reason: z.string() })),
+  scheduled: z.array(NamedSlug.extend({ date: IsoDateSchema })),
+  unplaced: z.array(NamedSlug.extend({ reason: z.string() })),
+  profile: z.object({
+    lookbackDays: z.number().int(),
+    capacity: z.number().int(),
+    weekdayReliability: z.array(z.number()),
+    hitRate: z.record(z.string(), z.number().nullable()),
+    imbalance: z.record(z.string(), z.number()),
+    stalled: z.array(z.string()),
+    weakSpots: z.array(z.string()),
+    strengths: z.array(z.string()),
+    reliableDays: z.array(z.number().int()),
+  }),
+});
+export type CatchUpResponse = z.infer<typeof CatchUpResponseSchema>;
+
+export const AcceptCatchUpBodySchema = z.object({
+  items: z
+    .array(z.object({ date: IsoDateSchema, muscle: SlugSchema }))
+    .min(1)
+    .max(10),
+});
+export type AcceptCatchUpBody = z.infer<typeof AcceptCatchUpBodySchema>;
+
+export const RemoveCatchUpBodySchema = z.object({ date: IsoDateSchema, muscle: SlugSchema });
+
+export const DismissCatchUpBodySchema = z.object({ muscle: SlugSchema });

@@ -203,3 +203,35 @@ export const personalRecords = pgTable(
     check('personal_records_exercise_len_ck', sql`char_length(${t.exercise}) between 1 and 60`),
   ],
 );
+
+/** Accepted catch-ups: one-off extra planned muscles for a date. Never rewrites plan versions. */
+export const planExtras = pgTable(
+  'plan_extras',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    date: date('date', { mode: 'string' }).notNull(),
+    muscleId: integer('muscle_id')
+      .notNull()
+      .references(() => muscleGroups.id, { onDelete: 'restrict' }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.date, t.muscleId] })],
+);
+
+/** Catch-up suggestions the user dismissed, per week (keyed by the week's Monday). */
+export const catchupDismissals = pgTable(
+  'catchup_dismissals',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    weekStart: date('week_start', { mode: 'string' }).notNull(),
+    muscleId: integer('muscle_id')
+      .notNull()
+      .references(() => muscleGroups.id, { onDelete: 'restrict' }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.weekStart, t.muscleId] })],
+);

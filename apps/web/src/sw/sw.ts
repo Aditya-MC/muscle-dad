@@ -46,7 +46,11 @@ registerRoute(
 registerRoute(
   ({ url, request }) =>
     request.method === 'GET' &&
-    (isApi(url, '/plan') || isApi(url, '/logs') || isApi(url, '/stats')),
+    (isApi(url, '/plan') ||
+      isApi(url, '/logs') ||
+      isApi(url, '/stats') ||
+      isApi(url, '/catchup') ||
+      isApi(url, '/prs')),
   new NetworkFirst({
     cacheName: API_CACHE,
     networkTimeoutSeconds: 4,

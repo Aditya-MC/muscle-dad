@@ -8,6 +8,7 @@ import {
   type Verdict,
 } from '@muscle-dad/shared';
 import { Mascot } from '../../components/Mascot';
+import { ProfileCard } from '../catchup/ProfileCard';
 import { Card, ErrorState, LoadingRegion, PageHeader, Skeleton } from '../../components/ui';
 import { usePlan, useStats } from '../../data/queries';
 import { useCopy } from '../../lib/copy';
@@ -292,6 +293,8 @@ export default function InsightsPage() {
           </ol>
         </Card>
       </div>
+
+      <ProfileCard catchUp={s.catchUp} />
 
       <section aria-labelledby="per-muscle">
         <h2 id="per-muscle" className="mb-1 text-2xl">

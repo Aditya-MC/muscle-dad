@@ -135,6 +135,22 @@ export const catalog = {
   planSaved: e('Plan saved. Dad’s on it.', 'Plan saved.'),
   planHistory: e('Plan history', 'Plan history'),
 
+  // Catch-up planner
+  catchUpTitle: e('Catch-up plan', 'Catch-up plan'),
+  catchUpIntro: e(
+    ({ muscles }: Muscles) => `You missed ${listJoin(muscles)} this week. Dad’s got a plan.`,
+    ({ muscles }: Muscles) => `Missed this week: ${listJoin(muscles)}. Here’s where they fit.`,
+  ),
+  catchUpAccept: e('Accept plan', 'Accept plan'),
+  catchUpAccepted: e('Booked. Dad’s holding you to it.', 'Catch-ups added to your plan.'),
+  catchUpNothingFits: e(
+    'Dad looked at every day left. Nothing fits without overdoing it.',
+    'No day left this week fits without cutting recovery short or overloading a session.',
+  ),
+  catchUpAllClear: e('Nothing to catch up on. Dad approves.', 'Nothing to catch up on this week.'),
+  catchUpBadge: e('Catch-up', 'Catch-up'),
+  profileTitle: e('What Dad has learned about you', 'Your training profile'),
+
   // Personal records
   prsTitle: e('My PRs', 'My PRs'),
   prsIntro: e(
