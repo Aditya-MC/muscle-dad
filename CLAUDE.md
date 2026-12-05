@@ -77,11 +77,14 @@ docs/             deployment.md, offline.md, pwa-testing.md
 
 ## Design
 
-Premium, dark-first gym look: near-black surfaces, gold accent. Tokens live in
-`apps/web/src/styles/index.css`. `accent` is a fill (gold) with `accent-ink` text on it;
-`accent-fg` is gold-coloured text that stays AA-readable (bright gold on dark, deep amber on
-light). Never put gold text on white with plain `accent`. Danger buttons use `bad-bg`/`bad-ink`.
-New devices default to the dark theme.
+Minimal premium (branch `design/minimal-premium`): pure black canvas, soft graphite surfaces with
+no visible borders, rounded-3xl cards, pill buttons, Poppins with bold italic headings, one blue
+for actions, and a pastel colour per muscle (`apps/web/src/lib/muscleColors.ts`, always with dark
+ink). Today is deliberately quiet: glowing progress ring with the body figure inside, title, three
+stats, muscle tags, one catch-up line (full plan in a sheet), top 3 lifts. Bottom bar is
+icon-only (labels are `sr-only`). Tokens live in `apps/web/src/styles/index.css`: `accent` is a
+fill with `accent-ink` text; `accent-fg` is accent-coloured text readable on the background.
+Danger buttons use `bad-bg`/`bad-ink`. New devices default to the dark theme.
 
 ## Personal records
 

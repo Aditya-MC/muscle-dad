@@ -239,7 +239,9 @@ test.describe('Catch-up plan', () => {
     const missed = names[(todayIndexUtc() + 6) % 7] as string;
 
     await openApp(page, '/today');
-    const card = page.getByRole('region', { name: 'Catch-up plan' });
+    // Today keeps it to one quiet line; the full plan opens in a sheet.
+    await page.getByRole('button', { name: /Catch-up plan/ }).click();
+    const card = page.getByRole('dialog', { name: 'Catch-up plan' });
     await expect(card).toBeVisible();
     // Nothing was logged this week, so every past day is a miss; yesterday's muscle is among them.
     await expect(card).toContainText(/You missed .* this week/);

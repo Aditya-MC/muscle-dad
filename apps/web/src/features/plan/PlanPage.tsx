@@ -10,6 +10,7 @@ import { cx } from '../../lib/cx';
 import { formatDate } from '../../lib/dates';
 import { tick } from '../../lib/haptics';
 import { CheckIcon } from '../../shell/icons';
+import { MUSCLE_INK, muscleColor } from '../../lib/muscleColors';
 
 const EMPTY_WEEK = (): string[][] => Array.from({ length: 7 }, () => []);
 
@@ -170,11 +171,18 @@ function WeekdayCard({
               type="button"
               aria-pressed={on}
               onClick={() => onToggle(m.slug)}
+              style={
+                on
+                  ? {
+                      background: muscleColor(m.slug),
+                      borderColor: muscleColor(m.slug),
+                      color: MUSCLE_INK,
+                    }
+                  : undefined
+              }
               className={cx(
                 'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 font-semibold active:scale-95',
-                on
-                  ? 'border-accent bg-accent text-accent-ink'
-                  : 'border-line bg-surface text-ink active:bg-surface-2',
+                !on && 'border-line bg-surface-2 text-ink',
               )}
             >
               {on && <CheckIcon className="h-4 w-4" />}

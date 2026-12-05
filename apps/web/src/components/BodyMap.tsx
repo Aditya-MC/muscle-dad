@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { muscleColor } from '../lib/muscleColors';
 import { cx } from '../lib/cx';
 
 export type MuscleState = 'idle' | 'planned' | 'done';
@@ -74,17 +75,19 @@ function View({
   states,
   label,
   onToggle,
+  compact,
 }: {
   shapes: Record<string, Shape>;
   states: Record<string, MuscleState>;
   label: string;
   onToggle: ((slug: string) => void) | undefined;
+  compact: boolean;
 }) {
   return (
     <div className="flex flex-col items-center gap-1">
       <svg
         viewBox={`0 0 ${W} 340`}
-        className="h-auto w-full max-w-[150px]"
+        className={cx('h-auto w-full', compact ? 'max-w-[84px]' : 'max-w-[150px]')}
         aria-hidden="true"
         focusable="false"
       >
@@ -99,6 +102,7 @@ function View({
               key={slug}
               data-muscle={slug}
               data-state={state}
+              style={{ '--mc': muscleColor(slug) } as CSSProperties}
               className={cx(
                 'mb-muscle',
                 state === 'planned' && 'mb-planned',
@@ -112,7 +116,7 @@ function View({
           );
         })}
       </svg>
-      <span className="text-xs font-semibold tracking-wide text-muted">{label}</span>
+      {!compact && <span className="text-xs font-semibold tracking-wide text-muted">{label}</span>}
     </div>
   );
 }
@@ -127,7 +131,10 @@ export function BodyMap({
   onToggle,
   className,
   summary,
+  compact = false,
 }: {
+  /** Small figures without labels (inside the hero ring). */
+  compact?: boolean;
   states: Record<string, MuscleState>;
   onToggle?: (slug: string) => void;
   className?: string;
@@ -136,9 +143,9 @@ export function BodyMap({
 }) {
   return (
     <figure className={cx('m-0', className)}>
-      <div className="grid grid-cols-2 gap-2">
-        <View shapes={FRONT} states={states} label="Front" onToggle={onToggle} />
-        <View shapes={BACK} states={states} label="Back" onToggle={onToggle} />
+      <div className={cx('grid grid-cols-2', compact ? 'gap-1' : 'gap-2')}>
+        <View shapes={FRONT} states={states} label="Front" onToggle={onToggle} compact={compact} />
+        <View shapes={BACK} states={states} label="Back" onToggle={onToggle} compact={compact} />
       </div>
       <figcaption className="sr-only">{summary}</figcaption>
     </figure>

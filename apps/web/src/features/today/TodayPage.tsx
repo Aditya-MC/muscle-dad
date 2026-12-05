@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -9,108 +9,148 @@ import {
   type Muscle,
 } from '@muscle-dad/shared';
 import { BodyMap, type MuscleState } from '../../components/BodyMap';
+import { BottomSheet } from '../../components/BottomSheet';
 import { Mascot } from '../../components/Mascot';
-import { MuscleToggle } from '../../components/MuscleToggle';
-import { Button, Card, ErrorState, LoadingRegion, Skeleton } from '../../components/ui';
+import { MuscleTag } from '../../components/MuscleTag';
+import { ProgressRing } from '../../components/ProgressRing';
+import { Button, ErrorState, LoadingRegion, Skeleton } from '../../components/ui';
 import { saveDay, toggle } from '../../data/days';
-import { useLogs, useMuscles, usePlan, usePrs, useToday } from '../../data/queries';
+import {
+  useCatchUp,
+  useLogs,
+  useMuscles,
+  usePlan,
+  usePrs,
+  useStats,
+  useToday,
+} from '../../data/queries';
 import { useCopy } from '../../lib/copy';
-import { longDate } from '../../lib/dates';
+import { formatDate, longDate } from '../../lib/dates';
 import { tick } from '../../lib/haptics';
+import { MUSCLE_INK, muscleColor } from '../../lib/muscleColors';
+import { ChevronRight } from '../../shell/icons';
 import { CatchUpCard } from '../catchup/CatchUpCard';
 import { InstallBanner } from '../pwa/InstallBanner';
 
 function TodaySkeleton() {
   return (
     <LoadingRegion label="Loading today">
-      <Skeleton className="mb-2 h-4 w-40" />
-      <Skeleton className="mb-4 h-12 w-64" />
-      <Skeleton className="mb-4 h-80 w-full" />
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-16" />
-        <Skeleton className="h-16" />
-      </div>
+      <Skeleton className="mx-auto mb-6 mt-4 h-60 w-60 rounded-full" />
+      <Skeleton className="mx-auto mb-3 h-8 w-56" />
+      <Skeleton className="mx-auto mb-8 h-12 w-72 rounded-full" />
+      <Skeleton className="h-20 rounded-3xl" />
     </LoadingRegion>
   );
 }
 
-/** "CHEST + TRICEPS" style title with gold plus signs. */
-function HeroTitle({ names }: { names: string[] }) {
+function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <h1 className="hero-title text-[2.6rem] sm:text-5xl">
-      {names.map((n, i) => (
-        <span key={n}>
-          {i > 0 && <span className="text-accent-fg"> + </span>}
-          {n}
-        </span>
-      ))}
-    </h1>
+    <div className="flex min-h-12 flex-col items-center justify-center rounded-2xl bg-surface px-2 py-2">
+      <span className="text-lg font-semibold tabular">{value}</span>
+      <span className="text-xs text-muted">{label}</span>
+    </div>
   );
 }
 
-/** Exercises for today's muscles with your best set, in the style of a gym board. */
+/** One quiet line; the full catch-up plan opens in a sheet. */
+function CatchUpRow() {
+  const copy = useCopy();
+  const catchUp = useCatchUp();
+  const [open, setOpen] = useState(false);
+  const d = catchUp.data;
+  if (!d) return null;
+  const pending = d.missed.length + d.scheduled.length + d.notNeeded.length;
+  if (pending === 0) return null;
+  const first = d.suggestions[0];
+  const summary = first
+    ? `${first.name} fits ${first.date === d.today ? 'today' : formatDate(first.date, { weekday: 'long' })}${
+        d.suggestions.length > 1 ? ` +${d.suggestions.length - 1} more` : ''
+      }`
+    : d.scheduled[0]
+      ? `${d.scheduled[0].name} is booked`
+      : `${pending} missed this week`;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mb-6 flex min-h-14 w-full items-center gap-3 rounded-3xl bg-surface px-5 py-3 text-left active:brightness-125"
+      >
+        <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" />
+        <span className="flex-1">
+          <span className="block text-sm text-muted">{copy.catchUpTitle}</span>
+          <span className="block font-semibold">{summary}</span>
+        </span>
+        <ChevronRight className="h-5 w-5 text-muted" />
+      </button>
+      <BottomSheet open={open} onClose={() => setOpen(false)} title={copy.catchUpTitle}>
+        <CatchUpCard bare />
+      </BottomSheet>
+    </>
+  );
+}
+
+/** Top three lifts for today's muscles, like a playlist. */
 function TodaysLifts({ muscles }: { muscles: Muscle[] }) {
   const copy = useCopy();
   const prs = usePrs();
   const slugs = useMemo(() => new Set(muscles.map((m) => m.slug)), [muscles]);
-  const bests = useMemo(
-    () => bestByExercise((prs.data ?? []).filter((p) => slugs.has(p.muscle))),
-    [prs.data, slugs],
-  );
-
-  // Exercises with a PR first; then suggestions so the board is never empty.
   const rows = useMemo(() => {
-    const out: Array<{ key: string; exercise: string; value: string | null }> = bests.map((b) => ({
+    const bests = bestByExercise((prs.data ?? []).filter((p) => slugs.has(p.muscle)));
+    const out = bests.map((b) => ({
       key: b.key,
+      muscle: b.muscle,
       exercise: b.exercise,
       value: formatSet(b.best),
     }));
-    const have = new Set(bests.map((b) => b.exercise.toLowerCase()));
+    const have = new Set(out.map((r) => r.exercise.toLowerCase()));
     for (const m of muscles) {
       for (const ex of EXERCISE_SUGGESTIONS[m.slug]?.slice(0, 2) ?? []) {
         if (!have.has(ex.toLowerCase())) {
-          out.push({ key: `${m.slug}:${ex}`, exercise: ex, value: null });
+          out.push({ key: `${m.slug}:${ex}`, muscle: m.slug, exercise: ex, value: '' });
           have.add(ex.toLowerCase());
         }
       }
     }
-    return out.slice(0, 8);
-  }, [bests, muscles]);
+    return out.slice(0, 3);
+  }, [prs.data, slugs, muscles]);
 
   return (
-    <section aria-labelledby="todays-lifts" className="mb-6">
-      <div className="mb-2 flex items-baseline justify-between gap-2">
-        <h2 id="todays-lifts" className="text-2xl">
+    <section aria-labelledby="todays-lifts" className="mb-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 id="todays-lifts" className="text-xl">
           {copy.todaysLifts}
         </h2>
         <Link
           to="/prs"
-          className="inline-flex min-h-11 items-center font-semibold text-accent-fg underline-offset-4 hover:underline"
+          className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted"
         >
-          My PRs
+          My PRs <ChevronRight className="h-4 w-4" />
         </Link>
       </div>
-      <Card padded={false} className="overflow-hidden">
-        <ul className="divide-y divide-line">
-          {rows.map((r) => (
-            <li key={r.key} className="flex items-end gap-2 px-4 py-3">
+      <ul className="flex flex-col gap-2">
+        {rows.map((r) => (
+          <li key={r.key}>
+            <Link
+              to="/prs"
+              className="flex min-h-16 items-center gap-4 rounded-3xl bg-surface p-2.5 pr-4 active:brightness-125"
+            >
               <span
                 aria-hidden="true"
-                className="mb-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-accent"
-              />
-              <span className="min-w-0 font-semibold">{r.exercise}</span>
-              <span
-                aria-hidden="true"
-                className="mb-1.5 min-w-4 flex-1 border-b-2 border-dotted border-accent/50"
-              />
-              <span className="shrink-0 whitespace-nowrap text-right font-display text-lg font-bold tabular">
-                {r.value ?? <span className="text-sm font-medium text-muted">No PR yet</span>}
+                className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-lg font-bold italic"
+                style={{ background: muscleColor(r.muscle), color: MUSCLE_INK } as CSSProperties}
+              >
+                {r.exercise.charAt(0)}
               </span>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      {bests.length === 0 && <p className="mt-2 text-sm text-muted">{copy.todaysLiftsEmpty}</p>}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold">{r.exercise}</span>
+                <span className="block text-sm text-muted tabular">{r.value || 'No PR yet'}</span>
+              </span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-muted" />
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -122,6 +162,7 @@ export default function TodayPage() {
   const logs = useLogs(from, to);
   const muscles = useMuscles();
   const plan = usePlan();
+  const stats = useStats(28);
   const [showExtras, setShowExtras] = useState(false);
 
   if (logs.isPending || muscles.isPending || plan.isPending) return <TodaySkeleton />;
@@ -156,6 +197,7 @@ export default function TodayPage() {
   const doneCount = day.planned.filter((s) => day.muscles.includes(s)).length;
   const allDone = planned.length > 0 && doneCount === planned.length;
   const loggedExtras = extras.filter((m) => day.muscles.includes(m.slug));
+  const training = planned.length > 0 && !day.excused;
 
   const save = (next: { muscles?: string[]; excused?: boolean }) =>
     void saveDay(queryClient, today, {
@@ -172,93 +214,86 @@ export default function TodayPage() {
     if (day.muscles.includes(m.slug)) states[m.slug] = 'done';
     else if (day.planned.includes(m.slug) && !day.excused) states[m.slug] = 'planned';
   }
-  const doneNames = muscles.data.filter((m) => day.muscles.includes(m.slug)).map((m) => m.name);
   const pendingNames = planned.filter((m) => !day.muscles.includes(m.slug)).map((m) => m.name);
-  const summary = `Body map. Done: ${doneNames.join(', ') || 'none'}. Still to do: ${
-    day.excused ? 'none, today is excused' : pendingNames.join(', ') || 'none'
-  }.`;
+  const summary = `Still to do: ${day.excused ? 'nothing, today is excused' : pendingNames.join(', ') || 'nothing'}.`;
+
+  const weekRate = stats.data?.weekly.at(-1)?.rate;
+  const header = (
+    <p className="mb-2 text-center text-sm font-medium text-muted">{longDate(today)}</p>
+  );
 
   if (!plan.data.plan) {
     return (
       <>
-        <p className="font-medium text-muted">{longDate(today)}</p>
-        <h1 className="hero-title mb-5 text-[2.6rem]">Today</h1>
-        <Card className="card-glow flex flex-col items-center gap-4 py-8 text-center">
-          <Mascot className="h-28 w-28" />
-          <p className="font-display text-2xl font-bold">{copy.emptyPlan}</p>
+        {header}
+        <div className="flex flex-col items-center gap-5 pt-6 text-center">
+          <Mascot className="h-32 w-32" />
+          <h1 className="hero-title text-3xl">{copy.emptyPlan}</h1>
           <Link
             to="/plan"
-            className="inline-flex min-h-12 items-center rounded-xl bg-accent px-5 font-semibold text-accent-ink active:brightness-90"
+            className="inline-flex min-h-12 items-center rounded-full bg-accent px-6 font-semibold text-accent-ink active:brightness-90"
           >
             {copy.emptyPlanAction}
           </Link>
-        </Card>
+        </div>
       </>
     );
   }
 
   return (
     <>
-      <header className="mb-4">
-        <p className="font-medium text-muted">{longDate(today)}</p>
-        {planned.length > 0 && !day.excused ? (
-          <HeroTitle names={planned.map((m) => m.name)} />
-        ) : (
-          <h1 className="hero-title text-[2.6rem]">{day.excused ? 'Excused' : 'Rest day'}</h1>
-        )}
-      </header>
+      {header}
+
+      <ProgressRing
+        value={training ? doneCount : 0}
+        max={training ? planned.length : 1}
+        label="Muscles done today"
+        valueText={
+          training ? `${doneCount} of ${planned.length} done` : day.excused ? 'Excused' : 'Rest day'
+        }
+      >
+        <BodyMap
+          compact
+          states={states}
+          onToggle={day.excused ? undefined : onToggle}
+          summary={summary}
+        />
+      </ProgressRing>
+
+      <div className="mb-6 mt-2 text-center">
+        <h1 className="hero-title text-[2rem]">
+          {training ? planned.map((m) => m.name).join(' + ') : day.excused ? 'Excused' : 'Rest day'}
+        </h1>
+        <p className="mt-1 text-muted" aria-live="polite">
+          {day.excused
+            ? copy.excusedToday
+            : !training
+              ? copy.restDay
+              : allDone
+                ? `${copy.allDoneToday} (${doneCount} of ${planned.length} done)`
+                : copy.progressToday({ count: doneCount, total: planned.length })}
+        </p>
+      </div>
+
+      <div className="mb-6 grid grid-cols-3 gap-2">
+        <Stat value={training ? `${doneCount}/${planned.length}` : '–'} label="today" />
+        <Stat value={stats.data ? String(stats.data.streak) : '–'} label="day streak" />
+        <Stat
+          value={
+            weekRate === null || weekRate === undefined ? '–' : `${Math.floor(weekRate * 100)}%`
+          }
+          label="this week"
+        />
+      </div>
 
       <InstallBanner />
 
-      <Card className="card-glow mb-4 px-3 pb-4 pt-5">
-        <BodyMap states={states} onToggle={day.excused ? undefined : onToggle} summary={summary} />
-        {planned.length > 0 && !day.excused && (
-          <div className="mt-4 px-1">
-            <p id="progress" className="font-display text-xl font-bold tabular" aria-live="polite">
-              {allDone ? (
-                <>
-                  {copy.allDoneToday}{' '}
-                  <span className="text-muted">
-                    ({doneCount} of {planned.length} done)
-                  </span>
-                </>
-              ) : (
-                copy.progressToday({ count: doneCount, total: planned.length })
-              )}
-            </p>
-            <div
-              className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2"
-              role="progressbar"
-              aria-label="Muscles done today"
-              aria-valuemin={0}
-              aria-valuemax={planned.length}
-              aria-valuenow={doneCount}
-              aria-valuetext={`${doneCount} of ${planned.length} done`}
-            >
-              <div
-                className="h-full rounded-full bg-accent transition-[width]"
-                style={{ width: `${(doneCount / planned.length) * 100}%` }}
-              />
-            </div>
-          </div>
-        )}
-      </Card>
-
-      {day.excused ? (
-        <Card className="mb-4 flex flex-col gap-3">
-          <p className="font-display text-2xl font-bold">{copy.excusedToday}</p>
-          <Button onClick={() => save({ excused: false })}>{copy.unexcuseToday}</Button>
-        </Card>
-      ) : planned.length === 0 ? (
-        <Card className="mb-4 flex items-center gap-4">
-          <Mascot className="h-20 w-20 shrink-0" />
-          <p className="font-display text-2xl font-bold">{copy.restDay}</p>
-        </Card>
-      ) : (
-        <ul className="mb-4 flex flex-col gap-3" aria-label="Today’s muscles">
+      {training && (
+        <ul className="mb-4 flex flex-wrap justify-center gap-2" aria-label="Today’s muscles">
           {planned.map((m) => (
             <li key={m.slug}>
-              <MuscleToggle
+              <MuscleTag
+                slug={m.slug}
                 name={m.name}
                 done={day.muscles.includes(m.slug)}
                 onToggle={() => onToggle(m.slug)}
@@ -269,62 +304,65 @@ export default function TodayPage() {
         </ul>
       )}
 
-      {!day.excused && (
-        <div className="mb-6 grid grid-cols-[3fr_2fr] gap-3">
-          {planned.length > 0 && (
+      <div className="mb-6 flex justify-center gap-2">
+        {day.excused ? (
+          <Button onClick={() => save({ excused: false })}>{copy.unexcuseToday}</Button>
+        ) : (
+          <>
+            {training && (
+              <Button
+                variant="primary"
+                className="whitespace-nowrap"
+                disabled={allDone}
+                onClick={() => {
+                  tick();
+                  save({ muscles: [...new Set([...day.muscles, ...day.planned])] });
+                }}
+              >
+                {copy.markAllDone}
+              </Button>
+            )}
             <Button
-              variant="primary"
-              disabled={allDone}
-              onClick={() => {
-                tick();
-                save({ muscles: [...new Set([...day.muscles, ...day.planned])] });
-              }}
+              variant="ghost"
+              className="whitespace-nowrap px-3 text-muted"
+              onClick={() => save({ excused: true })}
             >
-              {copy.markAllDone}
+              {copy.excuseToday}
             </Button>
-          )}
-          <Button
-            className={planned.length === 0 ? 'col-span-2' : undefined}
-            onClick={() => save({ excused: true })}
-          >
-            {copy.excuseToday}
-          </Button>
-        </div>
-      )}
+          </>
+        )}
+      </div>
 
-      <CatchUpCard />
+      <CatchUpRow />
 
-      {planned.length > 0 && !day.excused && <TodaysLifts muscles={planned} />}
+      {training && <TodaysLifts muscles={planned} />}
 
       {!day.excused && (
-        <section className="mb-4">
+        <div className="text-center">
           <Button
-            block
+            variant="ghost"
+            className="text-muted"
             aria-expanded={showExtras || loggedExtras.length > 0}
             onClick={() => setShowExtras((v) => !v)}
-            className="justify-between"
           >
-            {planned.length === 0 ? 'Trained anyway?' : 'Other muscles'}
+            {training ? '+ Log another muscle' : 'Trained anyway?'}
             {loggedExtras.length > 0 && ` (${loggedExtras.length} logged)`}
           </Button>
           {(showExtras || loggedExtras.length > 0) && (
-            <>
-              {loggedExtras.length > 0 && <p className="my-2 text-muted">{copy.unplannedExtras}</p>}
-              <ul className="mt-2 grid grid-cols-2 gap-2">
-                {extras.map((m) => (
-                  <li key={m.slug}>
-                    <MuscleToggle
-                      size="sm"
-                      name={m.name}
-                      done={day.muscles.includes(m.slug)}
-                      onToggle={() => onToggle(m.slug)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </>
+            <ul className="mt-2 flex flex-wrap justify-center gap-2" aria-label="Other muscles">
+              {extras.map((m) => (
+                <li key={m.slug}>
+                  <MuscleTag
+                    slug={m.slug}
+                    name={m.name}
+                    done={day.muscles.includes(m.slug)}
+                    onToggle={() => onToggle(m.slug)}
+                  />
+                </li>
+              ))}
+            </ul>
           )}
-        </section>
+        </div>
       )}
     </>
   );

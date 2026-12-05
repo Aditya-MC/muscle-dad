@@ -33,6 +33,7 @@ import { cx } from '../../lib/cx';
 import { formatDate } from '../../lib/dates';
 import { prefs, usePrefs } from '../../lib/prefs';
 import { TrophyIcon } from '../../shell/icons';
+import { MUSCLE_INK, muscleColor } from '../../lib/muscleColors';
 
 const shortDay = (d: string) => formatDate(d, { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -215,11 +216,18 @@ function AddPrSheet({
                 type="button"
                 aria-pressed={muscle === m.slug}
                 onClick={() => setValue('muscle', m.slug, { shouldValidate: true })}
+                style={
+                  muscle === m.slug
+                    ? {
+                        background: muscleColor(m.slug),
+                        borderColor: muscleColor(m.slug),
+                        color: MUSCLE_INK,
+                      }
+                    : undefined
+                }
                 className={cx(
                   'min-h-11 rounded-full border px-3.5 font-semibold active:scale-95',
-                  muscle === m.slug
-                    ? 'border-accent bg-accent text-accent-ink'
-                    : 'border-line bg-surface',
+                  muscle !== m.slug && 'border-line bg-surface-2',
                 )}
               >
                 {m.name}

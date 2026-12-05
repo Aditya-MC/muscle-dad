@@ -58,13 +58,11 @@ export function AppShell() {
       {/* Sidebar from md up */}
       <nav
         aria-label="Main"
-        className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-1 border-r border-line bg-surface p-3 pt-safe md:flex"
+        className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-1 bg-bg p-3 pt-safe md:flex"
       >
         <div className="mb-6 flex items-center gap-2 px-2 pt-4">
           <Mascot className="h-10 w-10" />
-          <span className="hero-title text-2xl">
-            Muscle <span className="text-accent-fg">Dad</span>
-          </span>
+          <span className="hero-title text-xl">Muscle Dad</span>
         </div>
         {TABS.map(({ to, label, Icon }) => (
           <NavLink
@@ -74,7 +72,7 @@ export function AppShell() {
             className={({ isActive }) =>
               cx(
                 'flex min-h-11 items-center gap-3 rounded-xl px-3 font-semibold active:bg-surface-2',
-                isActive ? 'bg-accent-soft text-accent-fg' : 'text-ink',
+                isActive ? 'bg-surface text-ink' : 'text-muted',
               )
             }
           >
@@ -99,7 +97,7 @@ export function AppShell() {
       {/* Bottom tab bar on mobile, in the thumb zone */}
       <nav
         aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/85 pb-safe pl-safe pr-safe backdrop-blur-lg md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 bg-bg/80 pb-safe pl-safe pr-safe backdrop-blur-xl md:hidden"
       >
         <ul className="grid grid-cols-6">
           {TABS.map(({ to, label, Icon }) => (
@@ -109,14 +107,15 @@ export function AppShell() {
                 viewTransition
                 className={({ isActive }) =>
                   cx(
-                    'relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.7rem] font-semibold active:bg-surface-2',
-                    "before:absolute before:inset-x-4 before:top-0 before:h-0.5 before:rounded-full before:content-['']",
-                    isActive ? 'text-accent-fg before:bg-accent' : 'text-muted',
+                    'relative flex min-h-16 flex-col items-center justify-center gap-1.5 active:opacity-70',
+                    "after:h-1 after:w-1 after:rounded-full after:content-['']",
+                    isActive ? 'text-ink after:bg-accent-fg' : 'text-muted after:bg-transparent',
                   )
                 }
               >
                 <Icon className="h-6 w-6" />
-                {label}
+                {/* Icon-only bar (minimal look); the label is still announced. */}
+                <span className="sr-only">{label}</span>
               </NavLink>
             </li>
           ))}

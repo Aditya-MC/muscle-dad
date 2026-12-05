@@ -10,9 +10,8 @@ import { cx } from '../lib/cx';
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary:
-    'bg-accent text-accent-ink border-accent font-bold shadow-[0_6px_20px_-8px_var(--md-accent)] active:brightness-90',
-  secondary: 'bg-surface text-ink border-line hover:border-muted active:bg-surface-2',
+  primary: 'bg-accent text-accent-ink border-accent font-semibold active:brightness-90',
+  secondary: 'bg-surface-2 text-ink border-transparent active:brightness-125',
   ghost: 'bg-transparent text-ink border-transparent active:bg-surface-2',
   danger: 'bg-bad-bg text-bad-ink border-bad font-bold active:brightness-90',
 };
@@ -32,7 +31,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       type={type}
       className={cx(
-        'inline-flex min-h-11 min-w-11 select-none items-center justify-center gap-2 rounded-xl border px-4 py-2 font-semibold transition-[filter,background-color,transform] duration-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55',
+        'inline-flex min-h-11 min-w-11 select-none items-center justify-center gap-2 rounded-full border px-5 py-2 font-semibold transition-[filter,background-color,transform] duration-100 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55',
         VARIANTS[variant],
         block && 'w-full',
         className,
@@ -67,8 +66,8 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         aria-invalid={error ? true : undefined}
         aria-describedby={cx(error ? errorId : null, hint ? hintId : null) || undefined}
         className={cx(
-          'min-h-12 rounded-xl border bg-surface px-3 text-ink placeholder:text-muted',
-          error ? 'border-bad' : 'border-line',
+          'min-h-12 rounded-2xl border bg-surface-2 px-4 text-ink placeholder:text-muted',
+          error ? 'border-bad' : 'border-transparent',
         )}
         {...rest}
       />
@@ -96,11 +95,7 @@ export function Card({
   /** false for edge-to-edge lists inside the card. */
   padded?: boolean;
 }) {
-  return (
-    <div className={cx('rounded-2xl border border-line bg-surface', padded && 'p-4', className)}>
-      {children}
-    </div>
-  );
+  return <div className={cx('rounded-3xl bg-surface', padded && 'p-5', className)}>{children}</div>;
 }
 
 export function Skeleton({ className }: { className?: string }) {
@@ -139,7 +134,7 @@ export function ErrorState({
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <header className="mb-4 flex items-end justify-between gap-3">
-      <h1 className="hero-title text-[2.4rem]">{title}</h1>
+      <h1 className="hero-title text-[1.9rem]">{title}</h1>
       {children}
     </header>
   );
