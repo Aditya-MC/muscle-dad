@@ -206,6 +206,27 @@
   line-height: 1.05;
 }
 
+/* Neon glow (shadows, not gradients). */
+.md-ring-arc {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--md-accent) 80%, transparent))
+    drop-shadow(0 0 9px color-mix(in srgb, var(--md-accent) 45%, transparent));
+}
+.md-ring-complete {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--md-accent) 90%, transparent))
+    drop-shadow(0 0 14px color-mix(in srgb, var(--md-accent) 55%, transparent));
+}
+/* One bright flash when the ring reaches 100%. Reduced motion skips it (global rule). */
+.md-ring-flash {
+  animation: md-ring-flash 1.2s ease-out 1;
+}
+@keyframes md-ring-flash {
+  30% {
+    filter: drop-shadow(0 0 8px var(--md-accent))
+      drop-shadow(0 0 26px color-mix(in srgb, var(--md-accent) 85%, transparent))
+      drop-shadow(0 0 48px color-mix(in srgb, var(--md-accent) 50%, transparent));
+  }
+}
+
 /* Body map: each muscle group sets --mc (its pastel colour). */
 .mb-base {
   fill: var(--md-body);
@@ -227,7 +248,8 @@
 .mb-done {
   fill: var(--mc, var(--md-accent));
   stroke: var(--mc, var(--md-accent));
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--mc, var(--md-accent)) 60%, transparent));
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--mc, var(--md-accent)) 85%, transparent))
+    drop-shadow(0 0 9px color-mix(in srgb, var(--mc, var(--md-accent)) 50%, transparent));
 }
 .mb-tappable {
   cursor: pointer;
