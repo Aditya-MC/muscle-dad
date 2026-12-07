@@ -14,7 +14,7 @@
   --md-text: #0b0b0d;
   --md-muted: #5a5f6a;
   --md-line: #e2e2e8;
-  --md-accent: #d90429;
+  --md-accent: #8b0000;
   --md-accent-ink: #ffffff;
   --md-accent-fg: #c1121f;
   --md-accent-soft: #fde2e4;
@@ -28,6 +28,7 @@
   --md-bad-ink: #a10d1a;
   --md-bad-bg: #fde2e4;
   --md-focus: #c1121f;
+  --md-neon: #ff4d4f;
   --md-body: #d9dbe1;
   --md-muscle: #c3c6cf;
   color-scheme: light;
@@ -40,7 +41,7 @@
   --md-text: #f5f5f7;
   --md-muted: #8b8b94;
   --md-line: #232327;
-  --md-accent: #e10600;
+  --md-accent: #8b0000;
   --md-accent-ink: #ffffff;
   --md-accent-fg: #ff4d4f;
   --md-accent-soft: #2a0a0c;
@@ -54,6 +55,7 @@
   --md-bad-ink: #ff6b6b;
   --md-bad-bg: #2a0a0c;
   --md-focus: #ff4d4f;
+  --md-neon: #ff6b6b;
   --md-body: #1c1c20;
   --md-muscle: #2c2c32;
   color-scheme: dark;
@@ -241,13 +243,15 @@
 }
 .mb-planned {
   fill: color-mix(in srgb, var(--mc, var(--md-accent)) 22%, var(--md-muscle));
-  stroke: var(--mc, var(--md-accent));
-  stroke-width: 1.4;
+  stroke: var(--md-neon);
+  stroke-width: 1.1;
   animation: mb-pulse 2.4s ease-in-out infinite;
 }
 .mb-done {
   fill: var(--mc, var(--md-accent));
-  stroke: var(--mc, var(--md-accent));
+  /* Thin neon edge around the deep fill. */
+  stroke: var(--md-neon);
+  stroke-width: 1.1;
   filter: drop-shadow(0 0 3px color-mix(in srgb, var(--mc, var(--md-accent)) 85%, transparent))
     drop-shadow(0 0 9px color-mix(in srgb, var(--mc, var(--md-accent)) 50%, transparent));
 }
