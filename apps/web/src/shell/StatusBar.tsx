@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { BottomSheet } from '../components/BottomSheet';
 import { Button } from '../components/ui';
@@ -17,6 +17,9 @@ export function StatusBar() {
   const { pending, failed } = useOutbox();
   const copy = useCopy();
   const [reviewOpen, setReviewOpen] = useState(false);
+  // Online, a change normally syncs within a few hundred ms. Showing the "waiting" line right
+  // away made it flash on every tap (and push the page down), so only show it if it lingers.
+  const stuck = useLingering(pending > 0, 2000);
 
   let message: string | null = null;
   if (!online || offlineSession) message = copy.offline;
@@ -34,7 +37,7 @@ export function StatusBar() {
             )}
           </p>
         )}
-        {!message && pending > 0 && (
+        {!message && stuck && (
           <p className="border-b border-line bg-surface px-4 py-1.5 text-center text-sm text-muted tabular">
             {copy.syncPending({ count: pending })}
           </p>
@@ -83,4 +86,18 @@ export function StatusBar() {
       </BottomSheet>
     </div>
   );
+}
+
+/** True once `active` has stayed true for `delayMs`; false again as soon as it turns false. */
+function useLingering(active: boolean, delayMs: number): boolean {
+  const [lingering, setLingering] = useState(false);
+  useEffect(() => {
+    if (!active) {
+      setLingering(false);
+      return;
+    }
+    const id = setTimeout(() => setLingering(true), delayMs);
+    return () => clearTimeout(id);
+  }, [active, delayMs]);
+  return lingering;
 }
