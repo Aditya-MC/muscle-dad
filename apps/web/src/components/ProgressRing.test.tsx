@@ -13,13 +13,12 @@ const ring = (value: number, max = 2) => (
 const arc = () => screen.getByTestId('ring-arc');
 
 describe('ProgressRing', () => {
-  it('glows and flashes once when it reaches 100%', () => {
+  it('glows once when it reaches 100%', () => {
     const { rerender } = render(ring(1));
-    expect(arc()).toHaveClass('md-ring-arc');
     expect(arc()).not.toHaveClass('md-ring-flash');
 
     rerender(ring(2));
-    expect(arc()).toHaveClass('md-ring-complete');
+    expect(screen.getByRole('progressbar')).toHaveAttribute('data-complete', 'true');
     expect(arc()).toHaveClass('md-ring-flash');
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '2 of 2');
 
@@ -31,14 +30,14 @@ describe('ProgressRing', () => {
 
   it('does not flash when the day is already complete on open', () => {
     render(ring(2));
-    expect(arc()).toHaveClass('md-ring-complete');
+    expect(screen.getByRole('progressbar')).toHaveAttribute('data-complete', 'true');
     expect(arc()).not.toHaveClass('md-ring-flash');
   });
 
   it('flashes again after dropping below 100% and completing again', () => {
     const { rerender } = render(ring(2));
     rerender(ring(1));
-    expect(arc()).not.toHaveClass('md-ring-complete');
+    expect(screen.getByRole('progressbar')).not.toHaveAttribute('data-complete');
     rerender(ring(2));
     expect(arc()).toHaveClass('md-ring-flash');
   });

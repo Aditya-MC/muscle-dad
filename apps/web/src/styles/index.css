@@ -28,7 +28,7 @@
   --md-bad-ink: #a10d1a;
   --md-bad-bg: #fde2e4;
   --md-focus: #c1121f;
-  --md-neon: #ff4d4f;
+  --md-neon: #e10600;
   --md-body: #d9dbe1;
   --md-muscle: #c3c6cf;
   color-scheme: light;
@@ -55,7 +55,7 @@
   --md-bad-ink: #ff6b6b;
   --md-bad-bg: #2a0a0c;
   --md-focus: #ff4d4f;
-  --md-neon: #ff6b6b;
+  --md-neon: #ff1f1f;
   --md-body: #1c1c20;
   --md-muscle: #2c2c32;
   color-scheme: dark;
@@ -208,24 +208,18 @@
   line-height: 1.05;
 }
 
-/* Neon glow (shadows, not gradients). */
+/* A slight resting glow on the ring, and one soft swell when it reaches 100%.
+   Reduced motion skips the swell (global rule). */
 .md-ring-arc {
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--md-accent) 80%, transparent))
-    drop-shadow(0 0 9px color-mix(in srgb, var(--md-accent) 45%, transparent));
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--md-accent) 55%, transparent));
 }
-.md-ring-complete {
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--md-accent) 90%, transparent))
-    drop-shadow(0 0 14px color-mix(in srgb, var(--md-accent) 55%, transparent));
-}
-/* One bright flash when the ring reaches 100%. Reduced motion skips it (global rule). */
 .md-ring-flash {
-  animation: md-ring-flash 1.2s ease-out 1;
+  animation: md-ring-flash 1.4s ease-in-out 1;
 }
 @keyframes md-ring-flash {
-  30% {
-    filter: drop-shadow(0 0 8px var(--md-accent))
-      drop-shadow(0 0 26px color-mix(in srgb, var(--md-accent) 85%, transparent))
-      drop-shadow(0 0 48px color-mix(in srgb, var(--md-accent) 50%, transparent));
+  40% {
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--md-accent) 80%, transparent))
+      drop-shadow(0 0 14px color-mix(in srgb, var(--md-accent) 40%, transparent));
   }
 }
 

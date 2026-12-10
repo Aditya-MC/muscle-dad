@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { cx } from '../lib/cx';
 
 /**
- * Hero ring: a red progress arc with a soft neon glow on a dark track, content in the middle.
- * When progress reaches 100% (a transition, not on load) the arc flashes brighter once.
+ * Hero ring: a red progress arc with a slight glow on a dark track, content in the middle.
+ * When progress reaches 100% (a transition, not on load) the arc glows softly once.
  */
 export function ProgressRing({
   value,
@@ -29,9 +29,12 @@ export function ProgressRing({
 
   // Flash once when it *becomes* complete. Opening an already-finished day doesn't flash.
   const wasComplete = useRef(complete);
-  const [flashes, setFlashes] = useState(0);
+  // The class is added for one run and removed when it ends, so the arc is never remounted
+  // (remounting would cut its travel animation short).
+  const [flashing, setFlashing] = useState(false);
   useEffect(() => {
-    if (complete && !wasComplete.current) setFlashes((n) => n + 1);
+    if (complete && !wasComplete.current) setFlashing(true);
+    if (!complete) setFlashing(false);
     wasComplete.current = complete;
   }, [complete]);
 
@@ -58,25 +61,27 @@ export function ProgressRing({
       </svg>
       {/* The arc sits in its own layer so only it glows (not the grey track). */}
       <svg
-        key={flashes}
         aria-hidden="true"
         data-testid="ring-arc"
         className={cx(
           'md-ring-arc absolute inset-0 h-full w-full -rotate-90',
-          complete && 'md-ring-complete',
-          flashes > 0 && 'md-ring-flash',
+          flashing && 'md-ring-flash',
         )}
+        onAnimationEnd={() => setFlashing(false)}
         viewBox={`0 0 ${size} ${size}`}
       >
-        {frac > 0 && (
-          <circle
-            {...circle}
-            stroke="var(--md-accent)"
-            strokeLinecap="round"
-            strokeDasharray={`${c * frac} ${c}`}
-            style={{ transition: 'stroke-dasharray 400ms ease' }}
-          />
-        )}
+        {/* Always mounted so the very first step animates from zero too (hidden at zero,
+            where a round cap would otherwise leave a dot). */}
+        <circle
+          {...circle}
+          stroke="var(--md-accent)"
+          strokeLinecap="round"
+          strokeDasharray={`${c * frac} ${c}`}
+          opacity={frac > 0 ? 1 : 0}
+          style={{
+            transition: 'stroke-dasharray 900ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease',
+          }}
+        />
       </svg>
       <div className="relative flex flex-col items-center">{children}</div>
     </div>
