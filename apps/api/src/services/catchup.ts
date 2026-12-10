@@ -44,7 +44,10 @@ export function createCatchUpService(deps: {
   }
 
   return {
-    async suggest(userId: string, opts: { allowRestDays: boolean }): Promise<CatchUpResponse> {
+    async suggest(
+      userId: string,
+      opts: { allowRestDays: boolean; stretch?: boolean },
+    ): Promise<CatchUpResponse> {
       const t = await today(userId);
       const { missedFrom, until } = catchUpWindow(t);
       const from = addDays(t, -PROFILE_LOOKBACK_DAYS);
@@ -64,6 +67,7 @@ export function createCatchUpService(deps: {
         prs: prList,
         muscles: muscleList.map((m) => ({ slug: m.slug, name: m.name })),
         allowRestDays: opts.allowRestDays,
+        stretch: opts.stretch ?? false,
         dismissed,
         lookbackDays: PROFILE_LOOKBACK_DAYS,
       });

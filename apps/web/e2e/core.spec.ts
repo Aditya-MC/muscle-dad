@@ -302,7 +302,7 @@ test.describe('Catch-up plan', () => {
     const card = page.getByRole('dialog', { name: 'Catch-up plan' });
     await expect(card).toBeVisible();
     // Nothing was logged this week, so every past day is a miss; yesterday's muscle is among them.
-    await expect(card).toContainText(/You missed .* this week/);
+    await expect(card).toContainText(/Missed this week: /);
     await expect(card).toContainText(missed);
     await card.getByRole('button', { name: 'Why?' }).first().click();
     await expect(card).toContainText(/Missed on .*day\./);
@@ -310,7 +310,9 @@ test.describe('Catch-up plan', () => {
 
     await card.getByRole('button', { name: 'Accept plan' }).click();
     await expect(page.getByText('Booked. Dad’s holding you to it.')).toBeVisible();
-    await expect(card).toContainText(new RegExp(`${missed} booked for`));
+    await expect(card.getByRole('region', { name: 'Already covered' })).toContainText(
+      new RegExp(`${missed}\\s*Booked`),
+    );
     await expect(card.getByRole('button', { name: `Undo ${missed} catch-up` })).toBeVisible();
   });
 });

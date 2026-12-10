@@ -24,7 +24,11 @@ export const catchUpRoutes: FastifyPluginAsyncZod<{ services: Services }> = asyn
         response: { 200: CatchUpResponseSchema },
       },
     },
-    async (req) => services.catchUp.suggest(req.userId, { allowRestDays: req.query.allowRestDays }),
+    async (req) =>
+      services.catchUp.suggest(req.userId, {
+        allowRestDays: req.query.allowRestDays,
+        stretch: req.query.stretch,
+      }),
   );
 
   app.post(

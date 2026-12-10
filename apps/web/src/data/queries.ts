@@ -25,7 +25,8 @@ export const keys = {
   notificationSettings: ['notification-settings'] as const,
   prs: ['prs'] as const,
   catchUpAll: ['catchup'] as const,
-  catchUp: (allowRestDays: boolean) => ['catchup', allowRestDays] as const,
+  catchUp: (allowRestDays: boolean, stretch = false) =>
+    ['catchup', allowRestDays, stretch] as const,
 };
 
 export function useMuscles() {
@@ -62,12 +63,13 @@ export function usePrs() {
   });
 }
 
-/** Catch-up suggestions; honours the "use rest days" setting. */
-export function useCatchUp() {
+/** Catch-up suggestions; honours the "use rest days" setting. `stretch` = okay to push it. */
+export function useCatchUp(stretch = false) {
   const { catchUpRestDays } = usePrefs();
   return useQuery({
-    queryKey: keys.catchUp(catchUpRestDays),
-    queryFn: () => api<CatchUpResponse>(`/catchup?allowRestDays=${catchUpRestDays}`),
+    queryKey: keys.catchUp(catchUpRestDays, stretch),
+    queryFn: () =>
+      api<CatchUpResponse>(`/catchup?allowRestDays=${catchUpRestDays}&stretch=${stretch}`),
   });
 }
 

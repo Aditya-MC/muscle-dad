@@ -326,6 +326,11 @@ export const CatchUpQuerySchema = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((v) => v === 'true'),
+  /** The person is okay pushing past their usual limits to fit misses in. */
+  stretch: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v === 'true'),
 });
 
 const NamedSlug = z.object({ slug: z.string(), name: z.string() });
@@ -348,11 +353,14 @@ export const CatchUpResponseSchema = z.object({
       restDay: z.boolean(),
       score: z.number(),
       reasons: z.array(z.string()),
+      stretch: z.array(z.string()).default([]),
     }),
   ),
   notNeeded: z.array(NamedSlug.extend({ reason: z.string() })),
   scheduled: z.array(NamedSlug.extend({ date: IsoDateSchema })),
   unplaced: z.array(NamedSlug.extend({ reason: z.string() })),
+  stretched: z.boolean().default(false),
+  canStretch: z.boolean().default(false),
   profile: z.object({
     lookbackDays: z.number().int(),
     capacity: z.number().int(),

@@ -272,6 +272,12 @@ export interface CatchUpInput extends ProfileInput {
   dismissed?: readonly string[];
   /** Most muscles to try to place (the rest are reported as not placed). */
   maxMuscles?: number;
+  /**
+   * The person said it's okay to push it: allow one muscle over their usual session size, a
+   * third large muscle in a day, and one day less recovery (never under a day). Every
+   * placement that relies on this says how in `stretch`.
+   */
+  stretch?: boolean;
 }
 
 export interface MissedMuscle {
@@ -286,11 +292,13 @@ export interface CatchUpSuggestion {
   date: IsoDate;
   slug: string;
   name: string;
-  /** Muscles already planned that day (including earlier catch-ups). */
+  /** Names of the muscles already planned that day. */
   joins: string[];
   restDay: boolean;
   score: number;
   reasons: string[];
+  /** How this placement goes past the usual limits (only in stretch mode; empty otherwise). */
+  stretch: string[];
 }
 
 export interface CatchUpResult {
@@ -307,6 +315,10 @@ export interface CatchUpResult {
   scheduled: Array<{ slug: string; name: string; date: IsoDate }>;
   /** Missed muscles with no safe slot. */
   unplaced: Array<{ slug: string; name: string; reason: string }>;
+  /** True when this plan was made in stretch mode. */
+  stretched: boolean;
+  /** Not stretched, something couldn't be placed, and pushing it could help. */
+  canStretch: boolean;
   profile: TrainingProfile;
 }
 
@@ -379,6 +391,8 @@ export function planCatchUp(input: CatchUpInput): CatchUpResult {
     notNeeded: [],
     scheduled: [],
     unplaced: [],
+    stretched: Boolean(input.stretch),
+    canStretch: false,
     profile,
   };
 
@@ -477,6 +491,12 @@ export function planCatchUp(input: CatchUpInput): CatchUpResult {
   }
 
   /* 5. Search every assignment (muscle -> slot or skip) and keep the best. */
+  // Stretch mode loosens each limit by one step; `stretchNotes` says which ones a placement uses.
+  const extra = input.stretch ? 1 : 0;
+  const dayOf = (slot: DaySlot, placed: Map<string, DaySlot>) => [
+    ...slot.base,
+    ...[...placed].filter(([, s]) => s.date === slot.date).map(([pm]) => pm),
+  ];
   const doneOn = (m: string): IsoDate[] =>
     logs.filter((l) => !l.excused && l.date <= today && l.muscles.includes(m)).map((l) => l.date);
 
@@ -492,10 +512,14 @@ export function planCatchUp(input: CatchUpInput): CatchUpResult {
     ];
     if (day.includes(m)) return { ok: false, why: 'already that day', gap: 0 };
     // Never push a day past what this person actually finishes in a session.
-    if (day.length + 1 > profile.capacity) return { ok: false, why: 'full', gap: 0 };
-    if (info.size === 'large' && day.filter((d) => muscleInfo(d).size === 'large').length >= 2) {
+    if (day.length + 1 > profile.capacity + extra) return { ok: false, why: 'full', gap: 0 };
+    if (
+      info.size === 'large' &&
+      day.filter((d) => muscleInfo(d).size === 'large').length >= 2 + extra
+    ) {
       return { ok: false, why: 'full', gap: 0 };
     }
+    const minRest = Math.max(1, info.minRestDays - extra);
     // Recovery against past sessions and every scheduled future session of the same muscle.
     const sessions = [...doneOn(m), ...(plannedDates.get(m) ?? [])];
     let gap = Number.POSITIVE_INFINITY;
@@ -503,9 +527,32 @@ export function planCatchUp(input: CatchUpInput): CatchUpResult {
       const g = Math.abs(diffDays(slot.date, s));
       if (s === slot.date) continue;
       gap = Math.min(gap, g);
-      if (g < info.minRestDays) return { ok: false, why: 'recovery', gap: g };
+      if (g < minRest) return { ok: false, why: 'recovery', gap: g };
     }
     return { ok: true, gap };
+  }
+
+  /** Plain-English notes on which usual limits a placement goes past (stretch mode only). */
+  function stretchNotes(m: string, slot: DaySlot, placed: Map<string, DaySlot>, gap: number) {
+    if (!input.stretch) return [];
+    const info = muscleInfo(m);
+    const day = dayOf(slot, placed);
+    const when = slot.date === today ? 'today' : dayName(slot.date);
+    const notes: string[] = [];
+    if (day.length + 1 > profile.capacity) {
+      notes.push(
+        `Makes ${when} ${day.length + 1} muscles; you usually finish ${profile.capacity}.`,
+      );
+    }
+    if (info.size === 'large' && day.filter((d) => muscleInfo(d).size === 'large').length >= 2) {
+      notes.push(`A third big muscle ${slot.date === today ? 'today' : `on ${when}`}.`);
+    }
+    if (Number.isFinite(gap) && gap < info.minRestDays) {
+      notes.push(
+        `Only ${gap} day${gap === 1 ? '' : 's'} of rest before it; it usually gets ${info.minRestDays}.`,
+      );
+    }
+    return notes;
   }
 
   function placementScore(
@@ -581,6 +628,8 @@ export function planCatchUp(input: CatchUpInput): CatchUpResult {
     }
     score -= 0.25 * Math.max(0, day.length + 1 - slot.base.length - 1);
     score += 0.05 * (slots.length - slot.index); // sooner is slightly better
+    // Prefer the gentlest stretch: each limit passed costs, so safe slots still win.
+    score -= 0.9 * stretchNotes(m, slot, placed, gap).length;
     return { score, reasons };
   }
 
@@ -629,16 +678,17 @@ export function planCatchUp(input: CatchUpInput): CatchUpResult {
               ? `The days left are already full (you usually finish up to ${profile.capacity} muscles a session).`
               : 'No day left this week works without cutting recovery short or overloading a session.';
       result.unplaced.push({ slug: c.slug, name: c.name, reason });
+      if (!input.stretch && slots.length > 0 && (causes.has('recovery') || causes.has('full'))) {
+        result.canStretch = true;
+      }
       continue;
     }
     const others = new Map(best.placed);
     others.delete(c.slug);
     const f = feasible(c.slug, slot, others);
     const { score, reasons } = placementScore(c.slug, slot, others, f.gap);
-    const joins = [
-      ...slot.base,
-      ...[...others].filter(([, s]) => s.date === slot.date).map(([m]) => m),
-    ];
+    // The day's own plan, by name; other catch-ups on the same day are listed beside it.
+    const joins = slot.base.map(nameOf);
     result.suggestions.push({
       date: slot.date,
       slug: c.slug,
@@ -647,6 +697,7 @@ export function planCatchUp(input: CatchUpInput): CatchUpResult {
       restDay: slot.restDay && slot.base.length === 0,
       score: round2(score),
       reasons,
+      stretch: stretchNotes(c.slug, slot, others, f.gap),
     });
   }
   result.suggestions.sort((a, b) => a.date.localeCompare(b.date) || a.slug.localeCompare(b.slug));

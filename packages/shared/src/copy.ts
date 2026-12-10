@@ -168,14 +168,27 @@ export const catalog = {
   // Catch-up planner
   catchUpTitle: e('Catch-up plan', 'Catch-up plan'),
   catchUpIntro: e(
-    ({ muscles }: Muscles) => `You missed ${listJoin(muscles)} this week. Dad’s got a plan.`,
-    ({ muscles }: Muscles) => `Missed this week: ${listJoin(muscles)}. Here’s where they fit.`,
+    ({ muscles }: Muscles) => `Missed this week: ${listJoin(muscles)}.`,
+    ({ muscles }: Muscles) => `Missed this week: ${listJoin(muscles)}.`,
   ),
+  catchUpPlanHeading: e('Dad’s plan', 'Suggested plan'),
+  catchUpCoveredHeading: e('Already covered', 'Already covered'),
   catchUpAccept: e('Accept plan', 'Accept plan'),
   catchUpAccepted: e('Booked. Dad’s holding you to it.', 'Catch-ups added to your plan.'),
-  catchUpNothingFits: e(
-    'Dad looked at every day left. Nothing fits without overdoing it.',
-    'No day left this week fits without cutting recovery short or overloading a session.',
+  catchUpNoSafeFit: e(
+    ({ muscles }: Muscles) => `${listJoin(muscles)} won’t fit safely this week.`,
+    ({ muscles }: Muscles) => `${listJoin(muscles)} won’t fit safely this week.`,
+  ),
+  catchUpStretchAsk: e('Okay to push it a little?', 'Okay to push past your usual limits?'),
+  catchUpStretchShow: e('Show me that plan', 'Show me that plan'),
+  catchUpStretchNote: e(
+    'This plan pushes past your usual limits. Dad says listen to your body.',
+    'This plan goes past your usual limits.',
+  ),
+  catchUpStretchBack: e('Back to the safe plan', 'Back to the safe plan'),
+  catchUpStillNoFit: e(
+    ({ muscles }: Muscles) => `Even pushing it, ${listJoin(muscles)} won’t fit this week.`,
+    ({ muscles }: Muscles) => `Even pushing it, ${listJoin(muscles)} won’t fit this week.`,
   ),
   catchUpAllClear: e('Nothing to catch up on. Dad approves.', 'Nothing to catch up on this week.'),
   catchUpBadge: e('Catch-up', 'Catch-up'),

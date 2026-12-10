@@ -94,6 +94,19 @@ describe('planCatchUp: the classic case', () => {
     expect(r.unplaced[0]?.reason).toMatch(/already full/);
   });
 
+  it('offers to push it, and then fits what it can, saying exactly how', () => {
+    expect(planCatchUp(input({ days, today, logs })).canStretch).toBe(true);
+    const r = planCatchUp(input({ days, today, logs, stretch: true }));
+    expect(r.stretched).toBe(true);
+    expect(r.canStretch).toBe(false);
+    // Friday's leg day already has three big muscles: only small Triceps can squeeze in.
+    const triceps = at(r, 'triceps');
+    expect(triceps?.date).toBe('2026-12-04');
+    expect(triceps?.stretch.join(' ')).toMatch(/Makes Friday 5 muscles; you usually finish 4/);
+    expect(at(r, 'chest')).toBeUndefined();
+    expect(at(r, 'back')).toBeUndefined();
+  });
+
   it('with rest days allowed: groups sensibly and respects recovery', () => {
     const r = planCatchUp(input({ days, today, logs, allowRestDays: true }));
     const chest = at(r, 'chest');
@@ -307,7 +320,11 @@ describe('planCatchUp: never breaks the rules (300 random plans)', () => {
         if (done.length) logs.push({ date, excused: false, muscles: [...new Set(done)] });
       }
       const allowRestDays = rnd() < 0.5;
-      const inp = input({ days, today, logs, allowRestDays });
+      // Every third plan is made in stretch mode: each limit may be passed by one step, and
+      // any placement that does so must say how.
+      const stretch = seed % 3 === 0;
+      const extra = stretch ? 1 : 0;
+      const inp = input({ days, today, logs, allowRestDays, stretch });
       const r = planCatchUp(inp);
       expect(planCatchUp(inp)).toEqual(r);
 
@@ -323,11 +340,12 @@ describe('planCatchUp: never breaks the rules (300 random plans)', () => {
         const base = plannedOn(versions, undefined, s.date);
         if (!allowRestDays) expect(base.length, ctx).toBeGreaterThan(0);
         const sameDay = r.suggestions.filter((x) => x.date === s.date).map((x) => x.slug);
-        expect(base.length + sameDay.length, ctx).toBeLessThanOrEqual(r.profile.capacity);
+        expect(base.length + sameDay.length, ctx).toBeLessThanOrEqual(r.profile.capacity + extra);
         const large = [...base, ...sameDay].filter((m) => muscleInfo(m).size === 'large').length;
-        if (muscleInfo(s.slug).size === 'large') expect(large, ctx).toBeLessThanOrEqual(2);
+        if (muscleInfo(s.slug).size === 'large') expect(large, ctx).toBeLessThanOrEqual(2 + extra);
+        if (!stretch) expect(s.stretch, ctx).toEqual([]);
         // Recovery against every logged and planned session of the same muscle.
-        const rest = muscleInfo(s.slug).minRestDays;
+        const rest = Math.max(1, muscleInfo(s.slug).minRestDays - extra);
         for (const l of logs) {
           if (!l.excused && l.muscles.includes(s.slug))
             expect(Math.abs(diffDays(s.date, l.date)), ctx).toBeGreaterThanOrEqual(rest);
