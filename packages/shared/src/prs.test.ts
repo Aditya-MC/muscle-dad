@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   CreatePrBodySchema,
-  EXERCISE_SUGGESTIONS,
   bestByExercise,
   estimatedOneRepMax,
-  exerciseKey,
   formatSet,
   isNewPr,
   toKg,
   type Pr,
 } from './prs.js';
+import { EXERCISE_SUGGESTIONS, exerciseKey } from './routines.js';
 import { DEFAULT_MUSCLE_GROUPS } from './muscles.js';
 
 let n = 0;

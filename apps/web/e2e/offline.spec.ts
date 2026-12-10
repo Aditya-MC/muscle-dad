@@ -28,7 +28,7 @@ test.describe('offline-first @chromium-only', () => {
   }) => {
     const request = page.request;
     const user = await registerApi(request);
-    await putPlan(request, user, week({ [todayIndexUtc()]: ['chest', 'back'], 0: ['quads'] }));
+    await putPlan(request, user, week({ 0: ['quads'], [todayIndexUtc()]: ['chest', 'back'] }));
     await backdatePlan(user.email);
     await openApp(page, '/today');
     await page.getByRole('link', { name: 'Calendar' }).last().click();

@@ -15,7 +15,8 @@ import {
   WEEKDAY_NAMES,
   type IsoDate,
 } from './dates.js';
-import { exerciseKey, toKg, type Pr } from './prs.js';
+import { toKg, type Pr } from './prs.js';
+import { exerciseKey } from './routines.js';
 import {
   plannedFor,
   plannedOn,

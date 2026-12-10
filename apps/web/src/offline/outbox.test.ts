@@ -150,6 +150,7 @@ describe('outbox', () => {
           date: '2026-11-25',
           planned: ['chest'],
           muscles: [],
+          exercises: [],
           excused: false,
           note: null,
           logged: false,

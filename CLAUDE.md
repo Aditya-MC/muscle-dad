@@ -82,9 +82,9 @@ graphite surfaces without borders, Poppins with bold italic headings, one red (`
 #e10600 with white ink; `accent-fg` #ff4d4f for red text on black). Muscles use the same red
 everywhere (`lib/muscleColors.ts`): solid when done, outline when pending. Status tokens stay in
 the palette (good = white, warn = grey, bad = red) and always come with a symbol or text.
-Today: flat red progress ring edge to edge with the body figure inside, title, three stats, a
-full-width 2-column grid of rectangular muscle buttons and All Done / Excuse, one catch-up
-line (full plan in a sheet), top 3 lifts. Bottom bar is icon-only (labels are `sr-only`).
+Today: red progress ring edge to edge with the body figure inside, title (routine name), three
+stats, a full-width 2-column grid of rectangular muscle buttons and All Done / Excuse, one
+catch-up line (full plan in a sheet), then today's routine as a checklist with top-set logging. Bottom bar is icon-only (labels are `sr-only`).
 New devices default to the dark theme.
 
 ## Personal records
@@ -93,6 +93,23 @@ New devices default to the dark theme.
 `GET/POST/DELETE /api/v1/prs`. `packages/shared/src/prs.ts` has exercise suggestions, the
 best-set logic (compares in kg, then reps; names are matched case/space-insensitively) and
 `isNewPr`. Adding a PR needs a connection (it doesn't go through the outbox).
+
+## Routines (packages/shared/src/routines.ts)
+
+A plan is a week of routines: `PUT /plan { routines: (Routine | null)[7] }` (older clients may
+still send `{ days }`). A routine is a name, the muscle groups the person picked (what Today
+shows), and ordered exercises (`name`, primary `muscle`, `sets`, `repMin`–`repMax`). A day's
+muscles are `routineMuscles` (picked plus every exercise's muscle), written to
+`plan_version_muscles`, so stats, catch-up and reminders work on muscles unchanged. A routine may
+have muscles and no exercises. Editor order: name, muscle groups, Add exercise, exercise list. Routines
+are snapshotted per plan version (`plan_version_routines`, `plan_version_exercises`).
+
+- `EXERCISE_LIBRARY` (built-in exercises, primary muscle) and `SPLIT_PRESETS` (PPL,
+  Upper/Lower, Full body, Body part) with weekday layouts per days/week.
+- Day logs carry `exercises` (ticked, optional top set). Omitting `exercises` in a PUT keeps the
+  stored ones. `musclesFromExercises`: a routine muscle is done once all its exercises are ticked;
+  muscle buttons stay as a manual override. A logged top set that beats the best becomes a PR
+  (server side, in `services/logs.ts`).
 
 ## Catch-up planner (packages/shared/src/catchup.ts)
 

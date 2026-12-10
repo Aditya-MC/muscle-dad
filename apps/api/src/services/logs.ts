@@ -1,6 +1,7 @@
 import {
   addDays,
   eachDate,
+  isNewPr,
   plannedOn,
   todayIn,
   type DayEntry,
@@ -12,6 +13,7 @@ import { AppError } from '../lib/errors.js';
 import type { CatchUpRepo } from '../repositories/catchup.js';
 import type { DayLogRow, LogsRepo } from '../repositories/logs.js';
 import type { MusclesRepo } from '../repositories/muscles.js';
+import type { PrsRepo } from '../repositories/prs.js';
 import type { AccountService } from './account.js';
 import type { PlansService } from './plans.js';
 import { resolveMuscleIds } from './plans.js';
@@ -33,12 +35,14 @@ function entry(
     excused: log?.excused ?? false,
     note: log?.note ?? null,
     muscles: log?.muscles ?? [],
+    exercises: log?.exercises ?? [],
     updatedAt: log?.updatedAt.toISOString() ?? null,
   };
 }
 
 export function createLogsService(deps: {
   logs: LogsRepo;
+  prs: PrsRepo;
   catchUp: CatchUpRepo;
   muscles: MusclesRepo;
   plans: PlansService;
@@ -63,6 +67,49 @@ export function createLogsService(deps: {
       deps.catchUp.extras(userId, date, date),
     ]);
     return entry(date, plannedOn(versions, extras, date), log, extras[date]);
+  }
+
+  /**
+   * A logged top set that beats every earlier entry for that exercise becomes a PR, so My PRs
+   * fills itself from the gym log. Repeating the same set never creates a duplicate.
+   */
+  async function recordPrs(
+    userId: string,
+    date: string,
+    exercises: NonNullable<PutLogBody['exercises']>,
+    muscleIds: number[],
+  ): Promise<void> {
+    const withSet = exercises.flatMap((e, i) =>
+      e.weight !== undefined && e.reps !== undefined
+        ? [
+            {
+              muscle: e.muscle,
+              exercise: e.name,
+              weight: e.weight,
+              reps: e.reps,
+              unit: e.unit ?? 'kg',
+              muscleId: muscleIds[i],
+            },
+          ]
+        : [],
+    );
+    if (withSet.length === 0) return;
+    const existing = await deps.prs.list(userId);
+    for (const e of withSet) {
+      if (e.muscleId === undefined || !isNewPr(e, existing)) continue;
+      const id = await deps.prs.create({
+        userId,
+        muscleId: e.muscleId,
+        exercise: e.exercise,
+        weight: e.weight,
+        unit: e.unit,
+        reps: e.reps,
+        achievedOn: date,
+        note: null,
+      });
+      const created = await deps.prs.get(userId, id);
+      if (created) existing.push(created);
+    }
   }
 
   async function assertNotFuture(userId: string, date: string): Promise<void> {
@@ -92,13 +139,26 @@ export function createLogsService(deps: {
 
     async put(userId: string, date: string, body: PutLogBody): Promise<PutLogResponse> {
       await assertNotFuture(userId, date);
-      const [ids] = await resolveMuscleIds(muscles, [body.muscles]);
+      const exercises = body.exercises;
+      const [ids, exerciseIds] = await resolveMuscleIds(muscles, [
+        body.muscles,
+        exercises?.map((e) => e.muscle) ?? [],
+      ]);
       const applied = await logs.upsert(userId, date, {
         muscleIds: ids ?? [],
         excused: body.excused,
         note: body.note,
+        exercises: exercises?.map((e, i) => ({
+          name: e.name,
+          muscleId: exerciseIds?.[i] as number,
+          set:
+            e.weight !== undefined && e.reps !== undefined
+              ? { weight: e.weight, unit: e.unit ?? 'kg', reps: e.reps }
+              : undefined,
+        })),
         writtenAt: writtenAt(body.clientUpdatedAt),
       });
+      if (applied && exercises) await recordPrs(userId, date, exercises, exerciseIds ?? []);
       return { applied, day: await dayEntry(userId, date) };
     },
 

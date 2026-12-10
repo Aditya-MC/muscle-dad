@@ -134,6 +134,36 @@ export const catalog = {
   ),
   planSaved: e('Plan saved. Dad’s on it.', 'Plan saved.'),
   planHistory: e('Plan history', 'Plan history'),
+  planPickSplit: e('Pick a split. Dad will fill in the rest.', 'Pick a split'),
+  planPickSplitHint: e(
+    'Every routine comes with exercises. Swap anything you like after.',
+    'Each routine comes with exercises you can change after.',
+  ),
+  planDaysPerWeek: e('Days a week', 'Days a week'),
+  planUseSplit: e('Use this split', 'Use this split'),
+  planStartBlank: e('Start from scratch', 'Start from scratch'),
+  planChangeSplit: e('Change split', 'Change split'),
+  planTapDay: e('Tap a day to edit its routine.', 'Tap a day to edit its routine.'),
+  routineName: e('Routine name', 'Routine name'),
+  routineRestDay: e('Rest day', 'Rest day'),
+  routineMuscles: e('Muscle groups', 'Muscle groups'),
+  routineMusclesHint: e(
+    'These show up on Today. Dad checks them off with you.',
+    'These show up on Today for this day.',
+  ),
+  routineTrainingDay: e('Training day', 'Training day'),
+  routineEmpty: e(
+    'No exercises yet. Fine by Dad: you’ll tick the muscles instead.',
+    'No exercises yet. You can tick the muscles on Today instead.',
+  ),
+  exerciseAdd: e('Add exercise', 'Add exercise'),
+  exerciseSearch: e('Search exercises', 'Search exercises'),
+  exerciseCustom: e('Add your own', 'Add your own'),
+  liftLogSet: e('Log top set', 'Log top set'),
+  liftSetHint: e(
+    'Your heaviest set today. Beat your best and Dad files it under My PRs.',
+    'Your heaviest set today. A new best is added to My PRs.',
+  ),
 
   // Catch-up planner
   catchUpTitle: e('Catch-up plan', 'Catch-up plan'),

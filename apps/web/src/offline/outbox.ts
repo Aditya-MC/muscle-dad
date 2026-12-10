@@ -155,7 +155,15 @@ export function overlayPending(res: LogsResponse): LogsResponse {
       const e = latest.get(d.date);
       if (!e) return d;
       if (e.op.kind === 'deleteLog') {
-        return { ...d, logged: false, excused: false, note: null, muscles: [], updatedAt: null };
+        return {
+          ...d,
+          logged: false,
+          excused: false,
+          note: null,
+          muscles: [],
+          exercises: [],
+          updatedAt: null,
+        };
       }
       const { body } = e.op;
       return {
@@ -164,6 +172,7 @@ export function overlayPending(res: LogsResponse): LogsResponse {
         excused: body.excused,
         muscles: body.muscles,
         note: body.note === undefined ? d.note : body.note,
+        exercises: body.exercises ?? d.exercises,
         updatedAt: body.clientUpdatedAt ?? d.updatedAt,
       };
     }),
@@ -237,6 +246,8 @@ async function runFlush(): Promise<void> {
   if (synced > 0) {
     void queryClient?.invalidateQueries({ queryKey: ['logs'] });
     void queryClient?.invalidateQueries({ queryKey: ['stats'] });
+    // Logged top sets can become PRs on the server.
+    void queryClient?.invalidateQueries({ queryKey: ['prs'] });
     emit({ type: 'synced', count: synced, delayed });
   }
 }

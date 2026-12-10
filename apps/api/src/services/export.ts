@@ -37,6 +37,7 @@ export function createExportService(deps: {
           excused: l.excused,
           note: l.note,
           muscles: l.muscles,
+          exercises: l.exercises,
           updatedAt: l.updatedAt.toISOString(),
         })),
         notificationSettings: settings

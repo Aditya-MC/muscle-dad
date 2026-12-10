@@ -88,6 +88,52 @@ export const planVersionMuscles = pgTable(
   ],
 );
 
+/** Routine name per weekday of a plan version (absent for rest and muscles-only days). */
+export const planVersionRoutines = pgTable(
+  'plan_version_routines',
+  {
+    planVersionId: uuid('plan_version_id')
+      .notNull()
+      .references(() => planVersions.id, { onDelete: 'cascade' }),
+    weekday: smallint('weekday').notNull(),
+    name: text('name').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.planVersionId, t.weekday] }),
+    check('plan_version_routines_weekday_ck', sql`${t.weekday} between 0 and 6`),
+    check('plan_version_routines_name_len_ck', sql`char_length(${t.name}) between 1 and 40`),
+  ],
+);
+
+/** Exercises of a routine, in order. A snapshot per version, so history is never rewritten. */
+export const planVersionExercises = pgTable(
+  'plan_version_exercises',
+  {
+    planVersionId: uuid('plan_version_id')
+      .notNull()
+      .references(() => planVersions.id, { onDelete: 'cascade' }),
+    weekday: smallint('weekday').notNull(),
+    position: smallint('position').notNull(),
+    exercise: text('exercise').notNull(),
+    muscleId: integer('muscle_id')
+      .notNull()
+      .references(() => muscleGroups.id, { onDelete: 'restrict' }),
+    sets: smallint('sets').notNull(),
+    repMin: smallint('rep_min').notNull(),
+    repMax: smallint('rep_max').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.planVersionId, t.weekday, t.position] }),
+    check('plan_version_exercises_weekday_ck', sql`${t.weekday} between 0 and 6`),
+    check('plan_version_exercises_sets_ck', sql`${t.sets} between 1 and 10`),
+    check(
+      'plan_version_exercises_reps_ck',
+      sql`${t.repMin} between 1 and 100 and ${t.repMax} between ${t.repMin} and 100`,
+    ),
+    check('plan_version_exercises_name_len_ck', sql`char_length(${t.exercise}) between 1 and 60`),
+  ],
+);
+
 export const dayLogs = pgTable(
   'day_logs',
   {
@@ -118,6 +164,32 @@ export const dayLogMuscles = pgTable(
       .references(() => muscleGroups.id, { onDelete: 'restrict' }),
   },
   (t) => [primaryKey({ columns: [t.dayLogId, t.muscleId] })],
+);
+
+/** Exercises ticked off on a day, in order, with the optional top set. */
+export const dayLogExercises = pgTable(
+  'day_log_exercises',
+  {
+    dayLogId: uuid('day_log_id')
+      .notNull()
+      .references(() => dayLogs.id, { onDelete: 'cascade' }),
+    position: smallint('position').notNull(),
+    exercise: text('exercise').notNull(),
+    muscleId: integer('muscle_id')
+      .notNull()
+      .references(() => muscleGroups.id, { onDelete: 'restrict' }),
+    weight: numeric('weight', { precision: 7, scale: 2 }),
+    unit: text('unit'),
+    reps: smallint('reps'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.dayLogId, t.position] }),
+    check(
+      'day_log_exercises_set_ck',
+      sql`(${t.weight} is null and ${t.reps} is null and ${t.unit} is null) or (${t.weight} >= 0 and ${t.reps} between 1 and 100 and ${t.unit} in ('kg', 'lb'))`,
+    ),
+    check('day_log_exercises_name_len_ck', sql`char_length(${t.exercise}) between 1 and 60`),
+  ],
 );
 
 export const notificationSettings = pgTable(

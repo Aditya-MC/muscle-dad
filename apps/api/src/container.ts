@@ -50,6 +50,7 @@ export function createServices(db: Db, env: Env, opts: ServiceOptions = {}) {
   const plans = createPlansService({ plans: repos.plans, muscles: repos.muscles, account, now });
   const logs = createLogsService({
     logs: repos.logs,
+    prs: repos.prs,
     catchUp: repos.catchUp,
     muscles: repos.muscles,
     plans,

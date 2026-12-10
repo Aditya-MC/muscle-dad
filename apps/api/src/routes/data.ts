@@ -40,7 +40,7 @@ export const dataRoutes: FastifyPluginAsyncZod<{ services: Services }> = async (
   app.put(
     '/plan',
     { schema: { tags: ['plan'], body: PutPlanBodySchema, response: { 200: PlanResponseSchema } } },
-    async (req) => services.plans.save(req.userId, req.body.days),
+    async (req) => services.plans.save(req.userId, req.body),
   );
 
   app.get(

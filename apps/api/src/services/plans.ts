@@ -1,14 +1,16 @@
 import {
   planInEffect,
+  routineMuscles,
   todayIn,
   type Plan,
   type PlanHistoryResponse,
   type PlanResponse,
   type PlanVersionInput,
+  type PutPlanBody,
 } from '@muscle-dad/shared';
 import { AppError } from '../lib/errors.js';
 import type { MusclesRepo } from '../repositories/muscles.js';
-import type { PlanVersionRow, PlansRepo } from '../repositories/plans.js';
+import type { PlanVersionRow, PlansRepo, RoutineInput } from '../repositories/plans.js';
 import type { AccountService } from './account.js';
 
 function toPlanDto(v: PlanVersionRow): Plan {
@@ -17,6 +19,7 @@ function toPlanDto(v: PlanVersionRow): Plan {
     effectiveFrom: v.effectiveFrom,
     createdAt: v.createdAt.toISOString(),
     days: v.days,
+    routines: v.routines,
   };
 }
 
@@ -62,11 +65,34 @@ export function createPlansService(deps: {
       return { versions: (await plans.listVersions(userId)).map(toPlanDto) };
     },
 
-    /** Applies from today (user's timezone) onward; past stats keep their plan. */
-    async save(userId: string, days: string[][]): Promise<PlanResponse> {
+    /**
+     * Applies from today (user's timezone) onward; past stats keep their plan. With routines,
+     * each day's muscles are the muscles of its exercises, so stats keep working on muscles.
+     */
+    async save(userId: string, body: PutPlanBody): Promise<PlanResponse> {
       const today = todayIn(await account.timezoneOf(userId), now());
+      const routines = body.routines ?? [];
+      const days = body.days ?? routines.map((r) => routineMuscles(r));
       const ids = await resolveMuscleIds(muscles, days);
-      await plans.saveVersion(userId, today, ids);
+      const exerciseIds = await resolveMuscleIds(
+        muscles,
+        routines.map((r) => r?.exercises.map((e) => e.muscle) ?? []),
+      );
+      const toStore: (RoutineInput | null)[] = routines.map((r, weekday) =>
+        r
+          ? {
+              name: r.name,
+              exercises: r.exercises.map((e, i) => ({
+                name: e.name,
+                muscleId: exerciseIds[weekday]?.[i] as number,
+                sets: e.sets,
+                repMin: e.repMin,
+                repMax: e.repMax,
+              })),
+            }
+          : null,
+      );
+      await plans.saveVersion(userId, today, ids, toStore);
       return this.current(userId);
     },
   };

@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import type { DayEntry, LogsResponse, PutLogBody } from '@muscle-dad/shared';
+import type { DayEntry, LoggedExercise, LogsResponse, PutLogBody } from '@muscle-dad/shared';
 import { keys } from './queries';
 import { outbox } from '../offline/outbox';
 
@@ -8,6 +8,8 @@ export interface DayState {
   muscles: string[];
   excused: boolean;
   note?: string | null;
+  /** Ticked exercises (whole list). Leave out to keep the stored ones. */
+  exercises?: LoggedExercise[];
 }
 
 /** Applies a day's new state to every cached `logs` query that contains the date. */
@@ -24,13 +26,22 @@ export function applyDayToCache(
       days: old.days.map((d): DayEntry => {
         if (d.date !== date) return d;
         if (!state)
-          return { ...d, logged: false, excused: false, note: null, muscles: [], updatedAt: null };
+          return {
+            ...d,
+            logged: false,
+            excused: false,
+            note: null,
+            muscles: [],
+            exercises: [],
+            updatedAt: null,
+          };
         return {
           ...d,
           logged: true,
           excused: state.excused,
           muscles: state.muscles,
           note: state.note === undefined ? d.note : state.note,
+          exercises: state.exercises ?? d.exercises,
           updatedAt,
         };
       }),
@@ -54,6 +65,7 @@ export async function saveDay(
     excused: state.excused,
     clientUpdatedAt,
     ...(state.note !== undefined ? { note: state.note } : {}),
+    ...(state.exercises !== undefined ? { exercises: state.exercises } : {}),
   };
   await outbox.enqueue({ kind: 'putLog', date, body });
 }

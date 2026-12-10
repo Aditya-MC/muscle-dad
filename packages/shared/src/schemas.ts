@@ -86,14 +86,65 @@ export type Muscle = z.infer<typeof MuscleSchema>;
 
 export const WeekPlanSchema = z.array(uniqueSlugs).length(7, 'A plan has exactly 7 weekdays');
 
-export const PutPlanBodySchema = z.object({ days: WeekPlanSchema });
+const ExerciseNameSchema = z
+  .string()
+  .trim()
+  .min(1, 'Enter an exercise')
+  .max(60, 'Use at most 60 characters')
+  .transform((s) => s.replace(/\s+/g, ' '));
+
+/** One exercise in a routine, with its target (sets of repMin–repMax). */
+export const RoutineExerciseSchema = z
+  .object({
+    name: ExerciseNameSchema,
+    muscle: SlugSchema,
+    sets: z.number().int().min(1, 'At least 1 set').max(10, 'At most 10 sets'),
+    repMin: z.number().int().min(1).max(100),
+    repMax: z.number().int().min(1).max(100),
+  })
+  .refine((e) => e.repMin <= e.repMax, { message: 'Rep range is backwards', path: ['repMax'] });
+export type RoutineExercise = z.infer<typeof RoutineExerciseSchema>;
+
+/**
+ * A named workout ("Push"): the muscle groups it trains (what Today shows) and its exercises in
+ * order. An exercise's muscle always counts as trained, even if it wasn't picked.
+ */
+export const RoutineSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Give the routine a name').max(40, 'Use at most 40 characters'),
+    muscles: uniqueSlugs.default([]),
+    exercises: z.array(RoutineExerciseSchema).max(20, 'At most 20 exercises'),
+  })
+  .refine((r) => r.muscles.length > 0 || r.exercises.length > 0, {
+    message: 'Pick at least one muscle group',
+    path: ['muscles'],
+  });
+export type Routine = z.infer<typeof RoutineSchema>;
+
+/** Monday first; null is a rest day. */
+export const WeekRoutinesSchema = z
+  .array(RoutineSchema.nullable())
+  .length(7, 'A plan has exactly 7 weekdays');
+
+/**
+ * Either a week of routines (muscles are derived from the exercises) or, for older clients,
+ * a week of muscles only.
+ */
+export const PutPlanBodySchema = z
+  .object({ days: WeekPlanSchema.optional(), routines: WeekRoutinesSchema.optional() })
+  .refine((b) => (b.days === undefined) !== (b.routines === undefined), {
+    message: 'Send either `days` or `routines`',
+  });
 export type PutPlanBody = z.infer<typeof PutPlanBodySchema>;
 
 export const PlanSchema = z.object({
   versionId: z.string().uuid(),
   effectiveFrom: IsoDateSchema,
   createdAt: z.string(),
+  /** Muscles per weekday (derived from the routines when there are any). */
   days: z.array(z.array(z.string())),
+  /** Routine per weekday; null for rest days and for muscles-only days from older plans. */
+  routines: z.array(RoutineSchema.nullable()),
 });
 export type Plan = z.infer<typeof PlanSchema>;
 
@@ -118,8 +169,25 @@ export type LogsQuery = z.infer<typeof LogsQuerySchema>;
 
 export const DateParamSchema = z.object({ date: IsoDateSchema });
 
+/** An exercise ticked off on a day, with the optional top set (weight × reps). */
+export const LoggedExerciseSchema = z
+  .object({
+    name: ExerciseNameSchema,
+    muscle: SlugSchema,
+    weight: z.number().min(0, 'Weight can’t be negative').max(2000, 'That’s too heavy').optional(),
+    unit: z.enum(['kg', 'lb']).optional(),
+    reps: z.number().int().min(1, 'At least 1 rep').max(100, 'At most 100 reps').optional(),
+  })
+  .refine((e) => (e.weight === undefined) === (e.reps === undefined), {
+    message: 'Give both weight and reps, or neither',
+    path: ['reps'],
+  });
+export type LoggedExercise = z.infer<typeof LoggedExerciseSchema>;
+
 export const PutLogBodySchema = z.object({
   muscles: uniqueSlugs,
+  /** Exercises done (whole list). Leave out to keep the stored ones (muscle-only edits). */
+  exercises: z.array(LoggedExerciseSchema).max(40).optional(),
   excused: z.boolean(),
   note: z.string().max(500).nullable().optional(),
   /** When the change was made on the client. Used for last-write-wins with offline replays. */
@@ -132,6 +200,7 @@ export const DayLogSchema = z.object({
   excused: z.boolean(),
   note: z.string().nullable(),
   muscles: z.array(z.string()),
+  exercises: z.array(LoggedExerciseSchema).default([]),
   updatedAt: z.string().nullable(),
 });
 export type DayLog = z.infer<typeof DayLogSchema>;

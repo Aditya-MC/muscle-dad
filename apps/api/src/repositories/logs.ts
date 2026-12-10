@@ -1,6 +1,7 @@
-import { and, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm';
+import type { LoggedExercise } from '@muscle-dad/shared';
 import type { Db } from '../db/client.js';
-import { dayLogMuscles, dayLogs, muscleGroups } from '../db/schema.js';
+import { dayLogExercises, dayLogMuscles, dayLogs, muscleGroups } from '../db/schema.js';
 
 export interface DayLogRow {
   date: string;
@@ -8,6 +9,14 @@ export interface DayLogRow {
   note: string | null;
   updatedAt: Date;
   muscles: string[];
+  exercises: LoggedExercise[];
+}
+
+/** A ticked exercise to store, its muscle already resolved to an id. */
+export interface ExerciseInput {
+  name: string;
+  muscleId: number;
+  set?: { weight: number; unit: 'kg' | 'lb'; reps: number } | undefined;
 }
 
 export interface UpsertLogInput {
@@ -15,6 +24,8 @@ export interface UpsertLogInput {
   excused: boolean;
   /** undefined = keep the existing note, null = clear it. */
   note: string | null | undefined;
+  /** undefined = keep the stored exercises (muscle-only edits from older clients). */
+  exercises: ExerciseInput[] | undefined;
   /** Effective write time used for last-write-wins (already clamped to the server clock). */
   writtenAt: Date;
 }
@@ -23,6 +34,7 @@ export function createLogsRepo(db: Db) {
   async function listRange(userId: string, from: string, to: string): Promise<DayLogRow[]> {
     const rows = await db
       .select({
+        id: dayLogs.id,
         date: dayLogs.logDate,
         excused: dayLogs.excused,
         note: dayLogs.note,
@@ -37,7 +49,37 @@ export function createLogsRepo(db: Db) {
       .where(and(eq(dayLogs.userId, userId), gte(dayLogs.logDate, from), lte(dayLogs.logDate, to)))
       .groupBy(dayLogs.id)
       .orderBy(dayLogs.logDate);
-    return rows;
+    if (rows.length === 0) return [];
+
+    const exercises = await db
+      .select({
+        dayLogId: dayLogExercises.dayLogId,
+        name: dayLogExercises.exercise,
+        muscle: muscleGroups.slug,
+        weight: dayLogExercises.weight,
+        unit: dayLogExercises.unit,
+        reps: dayLogExercises.reps,
+      })
+      .from(dayLogExercises)
+      .innerJoin(muscleGroups, eq(muscleGroups.id, dayLogExercises.muscleId))
+      .where(
+        inArray(
+          dayLogExercises.dayLogId,
+          rows.map((r) => r.id),
+        ),
+      )
+      .orderBy(dayLogExercises.position);
+    const byLog = new Map<string, LoggedExercise[]>();
+    for (const { dayLogId, weight, unit, reps, ...e } of exercises) {
+      const list = byLog.get(dayLogId) ?? [];
+      list.push(
+        weight !== null && reps !== null && (unit === 'kg' || unit === 'lb')
+          ? { ...e, weight: Number(weight), unit, reps }
+          : e,
+      );
+      byLog.set(dayLogId, list);
+    }
+    return rows.map(({ id, ...r }) => ({ ...r, exercises: byLog.get(id) ?? [] }));
   }
 
   return {
@@ -79,6 +121,22 @@ export function createLogsRepo(db: Db) {
           await tx
             .insert(dayLogMuscles)
             .values(input.muscleIds.map((muscleId) => ({ dayLogId: row.id, muscleId })));
+        }
+        if (input.exercises !== undefined) {
+          await tx.delete(dayLogExercises).where(eq(dayLogExercises.dayLogId, row.id));
+          if (input.exercises.length > 0) {
+            await tx.insert(dayLogExercises).values(
+              input.exercises.map((e, position) => ({
+                dayLogId: row.id,
+                position,
+                exercise: e.name,
+                muscleId: e.muscleId,
+                weight: e.set ? String(e.set.weight) : null,
+                unit: e.set?.unit ?? null,
+                reps: e.set?.reps ?? null,
+              })),
+            );
+          }
         }
         return true;
       });

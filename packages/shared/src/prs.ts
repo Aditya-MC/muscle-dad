@@ -1,27 +1,6 @@
 import { z } from 'zod';
+import { exerciseKey } from './routines.js';
 import { IsoDateSchema, SlugSchema } from './schemas.js';
-
-/**
- * Suggested exercises per muscle group (client-side suggestions only; users can type any name).
- * Keyed by muscle slug.
- */
-export const EXERCISE_SUGGESTIONS: Record<string, readonly string[]> = {
-  chest: ['Bench press', 'Incline dumbbell press', 'Chest fly', 'Dips', 'Push-ups'],
-  back: ['Deadlift', 'Pull-ups', 'Barbell row', 'Lat pulldown', 'Seated cable row'],
-  shoulders: ['Overhead press', 'Dumbbell shoulder press', 'Lateral raise', 'Face pull'],
-  biceps: ['Barbell curl', 'Dumbbell curl', 'Hammer curl', 'Preacher curl'],
-  triceps: [
-    'Tricep pushdown',
-    'Overhead tricep extension',
-    'Skull crushers',
-    'Close-grip bench press',
-  ],
-  quads: ['Back squat', 'Front squat', 'Leg press', 'Leg extension', 'Bulgarian split squat'],
-  hamstrings: ['Romanian deadlift', 'Leg curl', 'Good morning', 'Nordic curl'],
-  glutes: ['Hip thrust', 'Glute bridge', 'Cable kickback', 'Sumo deadlift'],
-  calves: ['Standing calf raise', 'Seated calf raise', 'Leg press calf raise'],
-  core: ['Plank', 'Hanging leg raise', 'Cable crunch', 'Ab wheel rollout'],
-};
 
 export const WEIGHT_UNITS = ['kg', 'lb'] as const;
 export type WeightUnit = (typeof WEIGHT_UNITS)[number];
@@ -70,11 +49,6 @@ export function toKg(weight: number, unit: WeightUnit): number {
 /** Estimated one-rep max (Epley). Used to rank lifts with different rep counts. */
 export function estimatedOneRepMax(weight: number, reps: number): number {
   return reps <= 1 ? weight : weight * (1 + reps / 30);
-}
-
-/** Case- and space-insensitive key so "Bench press" and "bench  Press" are one exercise. */
-export function exerciseKey(name: string): string {
-  return name.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
 export interface ExerciseBest {

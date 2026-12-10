@@ -12,29 +12,87 @@ import {
 } from './fixtures';
 
 test.describe('core flows', () => {
-  test('register, build a plan, and log today one-handed', async ({ page }) => {
+  test('register, build a routine from scratch, and log today one-handed', async ({ page }) => {
     await page.goto('/register');
     await page.getByLabel('Email').fill(`ui-${Date.now()}@example.com`);
     await page.getByLabel('Password').fill('correct horse battery');
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page).toHaveURL(/\/plan$/);
 
+    // First visit: pick a split, or start from scratch.
+    await page.getByRole('button', { name: 'Start from scratch' }).click();
     const today = WEEKDAYS[todayIndexUtc()] ?? 'Monday';
-    const group = page.getByRole('group', { name: today });
-    await group.getByRole('button', { name: 'Chest' }).click();
-    await group.getByRole('button', { name: 'Triceps' }).click();
+    await page.getByRole('button', { name: new RegExp(`^${today.slice(0, 3)}`) }).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByRole('radio', { name: 'Training day' }).click();
+    await sheet.getByLabel('Routine name').fill('Push');
+    // Muscle groups first: these are what Today shows.
+    for (const m of ['Chest', 'Triceps', 'Shoulders']) {
+      await sheet.getByRole('button', { name: new RegExp(`^${m}`) }).click();
+    }
+    // Changed my mind about shoulders.
+    await sheet.getByRole('button', { name: /^Shoulders/ }).click();
+    await expect(sheet.getByRole('button', { name: /^Shoulders/ })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+    for (const name of ['Bench press', 'Tricep pushdown']) {
+      await sheet.getByRole('button', { name: 'Add exercise' }).click();
+      await sheet.getByLabel('Search exercises').fill(name);
+      await sheet.getByRole('button', { name: new RegExp(`^${name}`) }).click();
+    }
+    await sheet.getByRole('button', { name: 'More sets' }).first().click();
+    await expect(sheet).toContainText('4 × 8–12');
+    await sheet.getByRole('button', { name: 'Done' }).click();
     await page.getByRole('button', { name: 'Save plan' }).click();
     await expect(page.getByRole('button', { name: 'Plan saved' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Today' }).last().click();
-    const chest = todayCard(page, 'Chest');
-    await expect(chest).toHaveAttribute('aria-pressed', 'false');
-    await chest.click();
-    await expect(chest).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('heading', { level: 1, name: 'Push' })).toBeVisible();
+    // Ticking the only chest exercise completes Chest.
+    const bench = page.getByRole('button', { name: /^Bench press/ });
+    await bench.click();
+    await expect(bench).toHaveAttribute('aria-pressed', 'true');
+    await expect(todayCard(page, 'Chest')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText(/1 of 2 done/)).toBeVisible();
     await page.getByRole('button', { name: 'All Done' }).click();
     await expect(page.getByText(/That’s my champ\./)).toBeVisible();
     await expect(page.getByText(/2 of 2 done/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Tricep pushdown/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  test('a preset split fills the week, and a logged top set becomes a PR', async ({ page }) => {
+    const request = page.request;
+    await registerApi(request);
+    await openApp(page, '/plan');
+    await page.getByRole('radio', { name: /Push \/ Pull \/ Legs/ }).click();
+    await page.getByRole('button', { name: '6', exact: true }).click();
+    await page.getByRole('button', { name: 'Use this split' }).click();
+    await expect(page.getByRole('button', { name: /^Sun/ })).toContainText('Rest day');
+    await expect(page.getByRole('button', { name: /^Mon/ })).toContainText('Push');
+    await page.getByRole('button', { name: 'Save plan' }).click();
+    await expect(page.getByRole('button', { name: 'Plan saved' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Today' }).last().click();
+    const lifts = page.getByRole('region', { name: /Today’s lifts/ });
+    if (todayIndexUtc() === 6) {
+      await expect(page.getByRole('heading', { level: 1, name: 'Rest day' })).toBeVisible();
+      return;
+    }
+    const first = lifts.getByRole('listitem').first();
+    await first.getByRole('button', { name: /Log top set/ }).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByLabel('Weight').fill('100');
+    await sheet.getByLabel('Reps').fill('5');
+    await sheet.getByRole('button', { name: 'Save set' }).click();
+    await expect(first.getByRole('button').first()).toHaveAttribute('aria-pressed', 'true');
+    await expect(first).toContainText('100 kg');
+
+    await page.getByRole('link', { name: 'My PRs' }).first().click();
+    await expect(page.getByText('100 kg × 5').first()).toBeVisible();
   });
 
   test('acceptance 1: a past Monday with one of two muscles shows 1/2', async ({ page }) => {
@@ -75,7 +133,7 @@ test.describe('core flows', () => {
   }) => {
     const request = page.request;
     const user = await registerApi(request);
-    await putPlan(request, user, week({ [todayIndexUtc()]: ['chest', 'back'], 0: ['quads'] }));
+    await putPlan(request, user, week({ 0: ['quads'], [todayIndexUtc()]: ['chest', 'back'] }));
     await openApp(page);
     const viewport = await page.locator('meta[name=viewport]').getAttribute('content');
     expect(viewport).toContain('viewport-fit=cover');

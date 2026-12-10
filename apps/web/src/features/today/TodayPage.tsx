@@ -5,7 +5,10 @@ import {
   EXERCISE_SUGGESTIONS,
   bestByExercise,
   formatSet,
+  musclesFromExercises,
+  weekdayIndex,
   type DayEntry,
+  type LoggedExercise,
   type Muscle,
 } from '@muscle-dad/shared';
 import { BodyMap, type MuscleState } from '../../components/BodyMap';
@@ -32,6 +35,7 @@ import { MUSCLE_INK, muscleColor } from '../../lib/muscleColors';
 import { ChevronRight } from '../../shell/icons';
 import { CatchUpCard } from '../catchup/CatchUpCard';
 import { InstallBanner } from '../pwa/InstallBanner';
+import { RoutineLifts } from './RoutineLifts';
 
 function TodaySkeleton() {
   return (
@@ -186,6 +190,7 @@ export default function TodayPage() {
     date: today,
     planned: [],
     muscles: [],
+    exercises: [],
     excused: false,
     note: null,
     logged: false,
@@ -200,10 +205,23 @@ export default function TodayPage() {
   const loggedExtras = extras.filter((m) => day.muscles.includes(m.slug));
   const training = planned.length > 0 && !day.excused;
 
-  const save = (next: { muscles?: string[]; excused?: boolean }) =>
+  // Today's routine (exercises), when the plan in effect has one for this weekday.
+  const routine =
+    plan.data.plan && plan.data.today === today
+      ? (plan.data.plan.routines[weekdayIndex(today)] ?? null)
+      : null;
+
+  const save = (next: { muscles?: string[]; excused?: boolean; exercises?: LoggedExercise[] }) =>
     void saveDay(queryClient, today, {
       muscles: next.muscles ?? day.muscles,
       excused: next.excused ?? day.excused,
+      ...(next.exercises ? { exercises: next.exercises } : {}),
+    });
+  // Ticking exercises completes a muscle once all its exercises in today's routine are done.
+  const onExercises = (exercises: LoggedExercise[]) =>
+    save({
+      exercises,
+      muscles: routine ? musclesFromExercises(routine, exercises, day.muscles) : day.muscles,
     });
   const onToggle = (slug: string) => {
     tick();
@@ -271,7 +289,11 @@ export default function TodayPage() {
 
       <div className="mb-6 mt-2 text-center">
         <h1 className="hero-title text-[2rem]">
-          {training ? planned.map((m) => m.name).join(' + ') : day.excused ? 'Excused' : 'Rest day'}
+          {training
+            ? (routine?.name ?? planned.map((m) => m.name).join(' + '))
+            : day.excused
+              ? 'Excused'
+              : 'Rest day'}
         </h1>
         <p className="mt-1 text-muted" aria-live="polite">
           {day.excused
@@ -335,7 +357,22 @@ export default function TodayPage() {
                 disabled={allDone}
                 onClick={() => {
                   tick();
-                  save({ muscles: [...new Set([...day.muscles, ...day.planned])] });
+                  const logged = new Set(
+                    day.exercises.map((e) => `${e.muscle}:${e.name.toLowerCase()}`),
+                  );
+                  save({
+                    muscles: [...new Set([...day.muscles, ...day.planned])],
+                    ...(routine
+                      ? {
+                          exercises: [
+                            ...day.exercises,
+                            ...routine.exercises
+                              .filter((e) => !logged.has(`${e.muscle}:${e.name.toLowerCase()}`))
+                              .map((e) => ({ name: e.name, muscle: e.muscle })),
+                          ],
+                        }
+                      : {}),
+                  });
                 }}
               >
                 {copy.markAllDone}
@@ -353,7 +390,11 @@ export default function TodayPage() {
 
       <CatchUpRow />
 
-      {training && <TodaysLifts muscles={planned} />}
+      {training && routine && routine.exercises.length > 0 ? (
+        <RoutineLifts routine={routine} logged={day.exercises} onChange={onExercises} />
+      ) : (
+        training && <TodaysLifts muscles={planned} />
+      )}
 
       {!day.excused && (
         <div className="text-center">
