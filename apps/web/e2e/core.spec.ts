@@ -54,10 +54,10 @@ test.describe('core flows', () => {
     await bench.click();
     await expect(bench).toHaveAttribute('aria-pressed', 'true');
     await expect(todayCard(page, 'Chest')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByText(/1 of 2 done/)).toBeVisible();
+    await expect(page.getByText(/1 of 2 done/)).toBeAttached();
     await page.getByRole('button', { name: 'All Done' }).click();
-    await expect(page.getByText(/That’s my champ\./)).toBeVisible();
-    await expect(page.getByText(/2 of 2 done/)).toBeVisible();
+    await expect(page.getByText(/That’s my champ\./)).toBeAttached();
+    await expect(page.getByText(/2 of 2 done/)).toBeAttached();
     await expect(page.getByRole('button', { name: /^Tricep pushdown/ })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -117,11 +117,11 @@ test.describe('core flows', () => {
     const user = await registerApi(request);
     await putPlan(request, user, week({ [todayIndexUtc()]: ['chest', 'back'] }));
     await openApp(page, '/today');
-    await expect(page.getByText('0 of 2 done. Dad’s got snacks.')).toBeVisible();
+    await expect(page.getByText('0 of 2 done. Dad’s got snacks.')).toBeAttached();
     await page.getByRole('link', { name: 'Settings' }).last().click();
     await page.getByRole('switch', { name: 'Dad voice' }).click();
     await page.getByRole('link', { name: 'Today' }).last().click();
-    await expect(page.getByText('0 of 2 done', { exact: true })).toBeVisible();
+    await expect(page.getByText('0 of 2 done', { exact: true })).toBeAttached();
     for (const path of ['/today', '/calendar', '/insights', '/plan']) {
       await page.goto(path);
       await expect(page.locator('main')).not.toContainText(/\bDad\b/);

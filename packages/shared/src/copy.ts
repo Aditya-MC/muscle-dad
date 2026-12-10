@@ -205,6 +205,14 @@ export const catalog = {
     'No PRs for these muscles yet.',
   ),
   restDayChip: e('Rest day', 'Rest day'),
+  weekLineCheer: e(
+    ({ count }: { count: number }) => `${count} for ${count} this week. Dad saw every one.`,
+    ({ count }: { count: number }) => `${count} of ${count} training days done this week.`,
+  ),
+  weekLineSummary: e(
+    ({ count, total }: Progress) => `This week: ${count} of ${total} training days complete.`,
+    ({ count, total }: Progress) => `This week: ${count} of ${total} training days complete.`,
+  ),
 
   // Auth and onboarding
   loginTitle: e('Welcome back, champ.', 'Log in'),

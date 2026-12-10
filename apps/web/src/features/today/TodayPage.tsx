@@ -16,6 +16,7 @@ import { BottomSheet } from '../../components/BottomSheet';
 import { Mascot } from '../../components/Mascot';
 import { MuscleTag } from '../../components/MuscleTag';
 import { ProgressRing } from '../../components/ProgressRing';
+import { WeekLine } from '../../components/WeekLine';
 import { Button, ErrorState, LoadingRegion, Skeleton } from '../../components/ui';
 import { saveDay, toggle } from '../../data/days';
 import {
@@ -31,8 +32,9 @@ import { useCopy } from '../../lib/copy';
 import { formatDate, longDate } from '../../lib/dates';
 import { cx } from '../../lib/cx';
 import { tick } from '../../lib/haptics';
+import { weekLine } from '../../lib/weekLine';
 import { MUSCLE_INK, muscleColor } from '../../lib/muscleColors';
-import { ChevronRight } from '../../shell/icons';
+import { CheckIcon, ChevronRight } from '../../shell/icons';
 import { CatchUpCard } from '../catchup/CatchUpCard';
 import { InstallBanner } from '../pwa/InstallBanner';
 import { RoutineLifts } from './RoutineLifts';
@@ -205,6 +207,7 @@ export default function TodayPage() {
   const loggedExtras = extras.filter((m) => day.muscles.includes(m.slug));
   const training = planned.length > 0 && !day.excused;
 
+  const week = weekLine(logs.data.days, today);
   // Today's routine (exercises), when the plan in effect has one for this weekday.
   const routine =
     plan.data.plan && plan.data.today === today
@@ -263,8 +266,9 @@ export default function TodayPage() {
     <>
       {header}
 
-      {/* Edge to edge: the ring bleeds past the page padding. */}
-      <div className="-mx-4 overflow-x-clip">
+      {/* Edge to edge: the ring bleeds past the page padding; this week's line runs behind it. */}
+      <div className="relative -mx-4 overflow-x-clip">
+        <WeekLine points={week.points} onTrack={week.onTrack} />
         <ProgressRing
           size={400}
           value={training ? doneCount : 0}
@@ -285,7 +289,18 @@ export default function TodayPage() {
             summary={summary}
           />
         </ProgressRing>
+        {week.trainingDays > 0 && !week.onTrack && (
+          <p className="sr-only">
+            {copy.weekLineSummary({ count: week.completeDays, total: week.trainingDays })}
+          </p>
+        )}
       </div>
+      {week.onTrack && (
+        <p className="md-week-cheer -mt-1 flex items-center justify-center gap-1.5 text-sm font-semibold text-accent-fg">
+          <CheckIcon className="h-4 w-4" />
+          {copy.weekLineCheer({ count: week.completeDays })}
+        </p>
+      )}
 
       <div className="mb-6 mt-2 text-center">
         <h1 className="hero-title text-[2rem]">
@@ -295,7 +310,8 @@ export default function TodayPage() {
               ? 'Excused'
               : 'Rest day'}
         </h1>
-        <p className="mt-1 text-muted" aria-live="polite">
+        {/* Not shown (the ring and stats say it); still announced to screen readers. */}
+        <p className="sr-only" aria-live="polite">
           {day.excused
             ? copy.excusedToday
             : !training

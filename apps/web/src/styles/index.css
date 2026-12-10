@@ -223,6 +223,47 @@
   }
 }
 
+/* This week's line behind the ring: thin graphite, draws in once; today's dot is red. */
+.md-week-line {
+  stroke: color-mix(in srgb, var(--md-muted) 55%, transparent);
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+}
+.md-week-line-high {
+  stroke: var(--md-accent-fg);
+  stroke-width: 2px;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--md-accent) 70%, transparent));
+}
+.md-week-line-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: md-week-draw 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes md-week-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+.md-week-dot {
+  box-shadow: 0 0 6px color-mix(in srgb, var(--md-accent) 70%, transparent);
+  animation: md-week-dot 0.3s ease-out 0.75s both;
+}
+.md-week-cheer {
+  animation: md-week-cheer 0.4s ease-out 0.9s both;
+}
+@keyframes md-week-cheer {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes md-week-dot {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4);
+  }
+}
+
 /* Body map: each muscle group sets --mc (its pastel colour). */
 .mb-base {
   fill: var(--md-body);
