@@ -10,6 +10,7 @@
     "dev": "pnpm -r --parallel --filter ./apps/* dev",
     "build": "pnpm -r --filter ./apps/* build",
     "start": "pnpm --filter @muscle-dad/api start",
+    "start:local": "node --env-file=.env apps/api/dist/server.js",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

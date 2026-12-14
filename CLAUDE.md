@@ -16,6 +16,7 @@ pnpm test:integration        # API tests against real Postgres (apps/api/test/**
 pnpm test:e2e                # Playwright, mobile viewports (apps/web/e2e)
 pnpm build                   # api -> apps/api/dist (tsup), web -> apps/web/dist (Vite + SW)
 pnpm start                   # production server: migrations on boot, then serve API + web
+pnpm start:local             # same, reading ./.env (pnpm start expects real env vars)
 pnpm db:generate             # drizzle-kit: generate SQL migration from apps/api/src/db/schema.ts
 pnpm db:migrate              # apply migrations (uses DATABASE_URL_UNPOOLED, advisory lock)
 pnpm icons | pnpm splash     # regenerate PWA icons / iOS splash screens from assets/mascot.svg
