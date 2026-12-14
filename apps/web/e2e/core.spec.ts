@@ -113,6 +113,33 @@ test.describe('core flows', () => {
     await expect(mondayCell).toHaveAccessibleName(/1 of 2 done/);
   });
 
+  test('calendar: choose a start and end date, then go back to 4 weeks', async ({ page }) => {
+    const request = page.request;
+    const user = await registerApi(request);
+    await putPlan(request, user, week({ 0: ['chest'] }));
+    await openApp(page, '/calendar');
+    const grid = page.getByRole('grid');
+    await expect(grid.getByRole('gridcell').getByRole('button')).toHaveCount(28);
+
+    await page.getByRole('button', { name: /Choose dates/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Choose dates' });
+    await sheet.getByLabel('From').fill('2026-10-31');
+    await sheet.getByLabel('To').fill('2026-10-01');
+    await sheet.getByRole('button', { name: 'Show these dates' }).click();
+    await expect(sheet.getByRole('alert')).toHaveText('The start date has to come first.');
+    await sheet.getByLabel('From').fill('2026-10-01');
+    await sheet.getByLabel('To').fill('2026-10-31');
+    await sheet.getByRole('button', { name: 'Show these dates' }).click();
+
+    await expect(sheet).toBeHidden();
+    await expect(grid.getByRole('gridcell').getByRole('button')).toHaveCount(31);
+    await expect(grid.getByRole('rowheader')).toHaveText([/^October/]);
+
+    await page.getByRole('button', { name: 'Back to the last 4 weeks' }).click();
+    await expect(grid.getByRole('gridcell').getByRole('button')).toHaveCount(28);
+    await expect(grid.getByRole('rowheader')).toHaveCount(0);
+  });
+
   test('acceptance 16: Dad voice off makes all copy plain, numbers unchanged', async ({ page }) => {
     const request = page.request;
     const user = await registerApi(request);

@@ -101,6 +101,18 @@ export const catalog = {
   unexcuseDay: e('Undo excuse', 'Undo excuse'),
   earlierWeeks: e('Earlier weeks', 'Earlier weeks'),
   laterWeeks: e('Later weeks', 'Later weeks'),
+  calendarPickDates: e('Choose dates', 'Choose dates'),
+  calendarFrom: e('From', 'From'),
+  calendarTo: e('To', 'To'),
+  rangeThisMonth: e('This month', 'This month'),
+  rangeLastMonth: e('Last month', 'Last month'),
+  rangeThreeMonths: e('Last 3 months', 'Last 3 months'),
+  rangeThisYear: e('This year', 'This year'),
+  calendarShowRange: e('Show these dates', 'Show these dates'),
+  calendarResetRange: e('Back to the last 4 weeks', 'Back to the last 4 weeks'),
+  calendarRangeMissing: e('Pick both dates.', 'Pick both dates.'),
+  calendarRangeOrder: e('The start date has to come first.', 'The start date has to come first.'),
+  calendarRangeTooLong: e('Pick a year or less.', 'Pick a year or less.'),
 
   // Insights
   insightsTitle: e('Insights', 'Insights'),

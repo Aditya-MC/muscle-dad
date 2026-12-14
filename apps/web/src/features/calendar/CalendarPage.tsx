@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   WEEKDAY_SHORT,
@@ -11,14 +11,28 @@ import {
 } from '@muscle-dad/shared';
 import { BottomSheet } from '../../components/BottomSheet';
 import { MuscleTag } from '../../components/MuscleTag';
-import { Button, ErrorState, LoadingRegion, PageHeader, Skeleton } from '../../components/ui';
+import {
+  Button,
+  ErrorState,
+  LoadingRegion,
+  PageHeader,
+  Skeleton,
+  TextField,
+} from '../../components/ui';
 import { clearDay, saveDay, toggle } from '../../data/days';
 import { useLogs, useMuscles, useToday } from '../../data/queries';
 import { useCopy } from '../../lib/copy';
 import { cx } from '../../lib/cx';
-import { dayNumber, fourWeekRange, longDate, shortDate } from '../../lib/dates';
+import {
+  gridWeeks,
+  rangePresets,
+  rangeProblem,
+  type DateRange,
+  type RangePresetKey,
+} from '../../lib/calendarRange';
+import { dayNumber, formatDate, fourWeekRange, longDate, shortDate } from '../../lib/dates';
 import { tick } from '../../lib/haptics';
-import { ChevronLeft, ChevronRight } from '../../shell/icons';
+import { CalendarIcon, ChevronLeft, ChevronRight, CloseIcon } from '../../shell/icons';
 
 function describe(kind: DayStatusKind, planned: number, done: number): string {
   switch (kind) {
@@ -143,7 +157,7 @@ interface Summary {
   excused: number;
 }
 
-/** Totals for the four weeks on screen, using the same rules as stats (today counts if logged). */
+/** Totals for the dates on screen, using the same rules as stats (today counts if logged). */
 function summarise(days: DayEntry[], today: string): Summary {
   const s: Summary = { rate: null, done: 0, partial: 0, missed: 0, excused: 0 };
   let planned = 0;
@@ -166,12 +180,33 @@ function summarise(days: DayEntry[], today: string): Summary {
   return s;
 }
 
+/** "3 Nov – 30 Nov", with years once the range leaves the current year. */
+function rangeLabel({ from, to }: DateRange, today: string): string {
+  const year = today.slice(0, 4);
+  if (from.slice(0, 4) === year && to.slice(0, 4) === year) {
+    return `${shortDate(from)} – ${shortDate(to)}`;
+  }
+  const withYear = (d: string) =>
+    formatDate(d, { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${withYear(from)} – ${withYear(to)}`;
+}
+
+function monthLabel(date: string, today: string): string {
+  return formatDate(date, {
+    month: 'long',
+    ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }),
+  });
+}
+
 export default function CalendarPage() {
   const copy = useCopy();
   const { today } = useToday();
   const [offset, setOffset] = useState(0);
+  const [custom, setCustom] = useState<DateRange | null>(null);
+  const [picking, setPicking] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  const { from, to } = fourWeekRange(today, offset);
+  const range = custom ?? fourWeekRange(today, offset);
+  const { from, to } = range;
   const logs = useLogs(from, to);
   const muscles = useMuscles();
 
@@ -181,38 +216,67 @@ export default function CalendarPage() {
     () => (logs.data ? summarise(logs.data.days, effectiveToday) : null),
     [logs.data, effectiveToday],
   );
+  const isCustom = custom !== null;
+  const weeks = useMemo(() => gridWeeks({ from, to }, isCustom), [from, to, isCustom]);
+  const byDate = useMemo(
+    () => new Map((logs.data?.days ?? []).map((d) => [d.date, d])),
+    [logs.data],
+  );
+  const label = rangeLabel(range, effectiveToday);
 
   return (
     <>
       <PageHeader title={copy.calendarTitle} />
       <div className="mb-5 flex items-center justify-between">
+        {custom ? (
+          <span className="h-11 w-11" aria-hidden="true" />
+        ) : (
+          <button
+            type="button"
+            className="grid h-11 w-11 place-items-center rounded-full text-muted active:bg-surface"
+            onClick={() => setOffset((o) => o + 1)}
+            aria-label={copy.earlierWeeks}
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+        )}
         <button
           type="button"
-          className="grid h-11 w-11 place-items-center rounded-full text-muted active:bg-surface"
-          onClick={() => setOffset((o) => o + 1)}
-          aria-label={copy.earlierWeeks}
+          className="flex min-h-11 items-center gap-2 rounded-full px-3 font-semibold tabular active:bg-surface"
+          onClick={() => setPicking(true)}
+          aria-haspopup="dialog"
         >
-          <ChevronLeft className="h-5 w-5" />
+          <span aria-live="polite">{label}</span>
+          <CalendarIcon className="h-4 w-4 text-muted" aria-hidden="true" />
+          <span className="sr-only">, {copy.calendarPickDates}</span>
         </button>
-        <p className="font-semibold tabular" aria-live="polite">
-          {shortDate(from)} – {shortDate(to)}
-        </p>
-        <button
-          type="button"
-          className="grid h-11 w-11 place-items-center rounded-full text-muted active:bg-surface disabled:opacity-30"
-          onClick={() => setOffset((o) => Math.max(0, o - 1))}
-          disabled={offset === 0}
-          aria-label={copy.laterWeeks}
-        >
-          <ChevronRight className="h-5 w-5" />
-        </button>
+        {custom ? (
+          <button
+            type="button"
+            className="grid h-11 w-11 place-items-center rounded-full text-muted active:bg-surface"
+            onClick={() => setCustom(null)}
+            aria-label={copy.calendarResetRange}
+          >
+            <CloseIcon className="h-5 w-5" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="grid h-11 w-11 place-items-center rounded-full text-muted active:bg-surface disabled:opacity-30"
+            onClick={() => setOffset((o) => Math.max(0, o - 1))}
+            disabled={offset === 0}
+            aria-label={copy.laterWeeks}
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        )}
       </div>
 
       {logs.isPending ? (
         <LoadingRegion label="Loading calendar">
           <Skeleton className="mb-5 h-24" />
           <div className="grid grid-cols-7 gap-1">
-            {Array.from({ length: 28 }, (_, i) => (
+            {Array.from({ length: Math.min(weeks.length, 6) * 7 }, (_, i) => (
               <Skeleton key={i} className="h-12" />
             ))}
           </div>
@@ -225,10 +289,12 @@ export default function CalendarPage() {
         />
       ) : (
         <>
-          {summary && <SummaryCard summary={summary} />}
+          {summary && (
+            <SummaryCard summary={summary} label={custom ? 'Selected dates' : 'These four weeks'} />
+          )}
           <div
             role="grid"
-            aria-label={`Training calendar ${shortDate(from)} to ${shortDate(to)}`}
+            aria-label={`Training calendar ${label.replace('–', 'to')}`}
             className="rounded-lg bg-surface px-2 pb-2 pt-3"
           >
             <div role="row" className="mb-1 grid grid-cols-7">
@@ -243,20 +309,55 @@ export default function CalendarPage() {
                 </span>
               ))}
             </div>
-            {[0, 1, 2, 3].map((w) => (
-              <div role="row" key={w} className="grid grid-cols-7">
-                {logs.data.days.slice(w * 7, w * 7 + 7).map((day) => (
-                  <DayCell
-                    key={day.date}
-                    day={day}
-                    today={effectiveToday}
-                    onOpen={() => setSelected(day.date)}
-                  />
-                ))}
-              </div>
+            {weeks.map((week, w) => (
+              <Fragment key={w}>
+                {week.month && (
+                  <div role="row" className={cx('px-2 pb-1', w > 0 && 'pt-3')}>
+                    <span
+                      role="rowheader"
+                      className="text-xs font-semibold uppercase tracking-wide text-muted"
+                    >
+                      {monthLabel(week.month, effectiveToday)}
+                    </span>
+                  </div>
+                )}
+                <div role="row" className="grid grid-cols-7">
+                  {week.days.map((date, i) => {
+                    const day = date ? byDate.get(date) : undefined;
+                    return day ? (
+                      <DayCell
+                        key={day.date}
+                        day={day}
+                        today={effectiveToday}
+                        onOpen={() => setSelected(day.date)}
+                      />
+                    ) : (
+                      <div role="gridcell" key={`pad-${i}`} className="h-14" />
+                    );
+                  })}
+                </div>
+              </Fragment>
             ))}
           </div>
         </>
+      )}
+
+      {picking && (
+        <RangeSheet
+          range={range}
+          custom={custom !== null}
+          today={effectiveToday}
+          onApply={(next) => {
+            setCustom(next);
+            setPicking(false);
+          }}
+          onReset={() => {
+            setCustom(null);
+            setOffset(0);
+            setPicking(false);
+          }}
+          onClose={() => setPicking(false)}
+        />
       )}
 
       <DaySheet
@@ -269,8 +370,115 @@ export default function CalendarPage() {
   );
 }
 
+const PRESET_COPY = {
+  thisMonth: 'rangeThisMonth',
+  lastMonth: 'rangeLastMonth',
+  threeMonths: 'rangeThreeMonths',
+  thisYear: 'rangeThisYear',
+} as const satisfies Record<RangePresetKey, string>;
+
+/** Quick picks on top, then two date fields. A pick applies straight away. */
+function RangeSheet({
+  range,
+  custom,
+  today,
+  onApply,
+  onReset,
+  onClose,
+}: {
+  range: DateRange;
+  custom: boolean;
+  today: string;
+  onApply: (range: DateRange) => void;
+  onReset: () => void;
+  onClose: () => void;
+}) {
+  const copy = useCopy();
+  const [from, setFrom] = useState<string>(range.from);
+  const [to, setTo] = useState<string>(range.to);
+  const [tried, setTried] = useState(false);
+  const problem = rangeProblem(from, to);
+  const error =
+    !tried || !problem
+      ? undefined
+      : problem === 'missing'
+        ? copy.calendarRangeMissing
+        : problem === 'order'
+          ? copy.calendarRangeOrder
+          : copy.calendarRangeTooLong;
+
+  return (
+    <BottomSheet open onClose={onClose} title={copy.calendarPickDates}>
+      <form
+        className="flex flex-col gap-5"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          setTried(true);
+          if (!problem) onApply({ from, to });
+        }}
+      >
+        <ul className="grid grid-cols-2 gap-2">
+          {rangePresets(today).map((p) => {
+            const active = p.from === range.from && p.to === range.to;
+            return (
+              <li key={p.key}>
+                <button
+                  type="button"
+                  aria-pressed={active}
+                  className={cx(
+                    'min-h-11 w-full rounded-lg px-3 text-sm font-semibold',
+                    active ? 'bg-accent text-accent-ink' : 'bg-surface-2 active:bg-line',
+                  )}
+                  onClick={() => onApply({ from: p.from, to: p.to })}
+                >
+                  {copy[PRESET_COPY[p.key]]}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="grid grid-cols-2 gap-3">
+          <TextField
+            label={copy.calendarFrom}
+            type="date"
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+            aria-invalid={error ? true : undefined}
+          />
+          <TextField
+            label={copy.calendarTo}
+            type="date"
+            value={to}
+            min={from || undefined}
+            onChange={(e) => setTo(e.target.value)}
+            aria-invalid={error ? true : undefined}
+          />
+        </div>
+        {error && (
+          <p role="alert" className="-mt-2 text-sm font-medium text-bad-ink">
+            {error}
+          </p>
+        )}
+
+        <div className="flex flex-col gap-1">
+          <Button type="submit" variant="primary" block className="min-h-12 rounded-lg!">
+            {copy.calendarShowRange}
+          </Button>
+          {custom && (
+            <Button type="button" variant="ghost" className="text-sm" onClick={onReset}>
+              {copy.calendarResetRange}
+            </Button>
+          )}
+        </div>
+      </form>
+    </BottomSheet>
+  );
+}
+
 /** Hit rate for the window, then one count per state; each count doubles as the legend. */
-function SummaryCard({ summary }: { summary: Summary }) {
+function SummaryCard({ summary, label }: { summary: Summary; label: string }) {
   const items: Array<[kind: DayStatusKind, label: string, count: number, frac: number]> = [
     ['done', 'Done', summary.done, 1],
     ['partial', 'Partial', summary.partial, 0.4],
@@ -278,7 +486,7 @@ function SummaryCard({ summary }: { summary: Summary }) {
   ];
   items.push(['excused', 'Excused', summary.excused, 0]);
   return (
-    <section aria-label="These four weeks" className="mb-4 rounded-lg bg-surface p-4">
+    <section aria-label={label} className="mb-4 rounded-lg bg-surface p-4">
       <p className="flex items-baseline gap-2">
         <span className="font-display text-3xl font-bold italic tabular">
           {summary.rate === null ? '–' : `${summary.rate}%`}
