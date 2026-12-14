@@ -1,15 +1,16 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   WEEKDAY_SHORT,
   WEEKDAY_NAMES,
   computeDayStatus,
+  formatSet,
   weekdayIndex,
   type DayEntry,
   type DayStatusKind,
 } from '@muscle-dad/shared';
 import { BottomSheet } from '../../components/BottomSheet';
-import { MuscleToggle } from '../../components/MuscleToggle';
+import { MuscleTag } from '../../components/MuscleTag';
 import { Button, ErrorState, LoadingRegion, PageHeader, Skeleton } from '../../components/ui';
 import { clearDay, saveDay, toggle } from '../../data/days';
 import { useLogs, useMuscles, useToday } from '../../data/queries';
@@ -18,36 +19,6 @@ import { cx } from '../../lib/cx';
 import { dayNumber, fourWeekRange, longDate, shortDate } from '../../lib/dates';
 import { tick } from '../../lib/haptics';
 import { ChevronLeft, ChevronRight } from '../../shell/icons';
-
-const STATE_STYLE: Record<DayStatusKind, string> = {
-  done: 'bg-good-bg border-good text-good-ink',
-  partial: 'bg-warn-bg border-warn text-warn-ink',
-  missed: 'bg-bad-bg border-bad text-bad-ink',
-  excused: 'bg-surface-2 border-line text-muted border-dashed',
-  rest: 'bg-surface border-line text-muted',
-  future: 'bg-transparent border-transparent text-muted',
-  today: 'bg-accent-soft border-accent text-accent-fg',
-};
-
-/** Short visible label per state, so colour is never the only signal. */
-function stateLabel(kind: DayStatusKind, planned: number, done: number): string {
-  switch (kind) {
-    case 'done':
-      return '✓';
-    case 'partial':
-      return `${done}/${planned}`;
-    case 'missed':
-      return '✕';
-    case 'excused':
-      return 'Ex';
-    case 'rest':
-      return 'Rest';
-    case 'today':
-      return planned ? `${done}/${planned}` : 'Today';
-    case 'future':
-      return '';
-  }
-}
 
 function describe(kind: DayStatusKind, planned: number, done: number): string {
   switch (kind) {
@@ -64,18 +35,136 @@ function describe(kind: DayStatusKind, planned: number, done: number): string {
     case 'today':
       return `today, ${done} of ${planned} done`;
     case 'future':
-      return 'upcoming';
+      return planned ? 'training day, upcoming' : 'upcoming';
   }
 }
 
-const LEGEND: Array<[kind: DayStatusKind, label: string, sample: string]> = [
-  ['done', 'Done', '✓'],
-  ['partial', 'Partial', '2/3'],
-  ['missed', 'Missed', '✕'],
-  ['excused', 'Excused', 'Ex'],
-  ['rest', 'Rest day', 'Rest'],
-  ['today', 'Today', '1/2'],
-];
+const R = 15;
+const CIRC = 2 * Math.PI * R;
+
+/**
+ * The day's mark: the date inside a small ring. Full red disc = done, red arc = part done
+ * (its length is the fraction), empty ring = missed, dashed ring = excused, no ring = rest.
+ * Shape carries the state, so it never depends on colour alone.
+ */
+function DayMark({
+  kind,
+  frac,
+  label,
+  isToday,
+  small = false,
+}: {
+  kind: DayStatusKind;
+  frac: number;
+  label: string;
+  isToday: boolean;
+  small?: boolean;
+}) {
+  const ring = kind !== 'rest' && kind !== 'future';
+  return (
+    <span className={cx('relative grid place-items-center', small ? 'h-4 w-4' : 'h-9 w-9')}>
+      {ring && (
+        <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90" aria-hidden="true">
+          {kind === 'done' ? (
+            <circle cx="18" cy="18" r={R + 1.25} className="fill-accent" />
+          ) : (
+            <>
+              <circle
+                cx="18"
+                cy="18"
+                r={R}
+                fill="none"
+                strokeWidth={small ? 4 : 2.5}
+                className={kind === 'excused' ? 'stroke-muted' : 'stroke-muted/30'}
+                strokeDasharray={kind === 'excused' ? '3 3.3' : undefined}
+              />
+              {frac > 0 && (
+                <circle
+                  cx="18"
+                  cy="18"
+                  r={R}
+                  fill="none"
+                  strokeWidth={small ? 4 : 2.5}
+                  strokeLinecap="round"
+                  className="stroke-accent"
+                  strokeDasharray={`${frac * CIRC} ${CIRC}`}
+                />
+              )}
+            </>
+          )}
+        </svg>
+      )}
+      <span
+        className={cx(
+          'relative text-sm leading-none tabular',
+          kind === 'done' && 'font-bold text-accent-ink',
+          (kind === 'partial' || kind === 'missed') && 'font-semibold text-ink',
+          kind === 'today' && 'font-bold text-ink',
+          (kind === 'excused' || kind === 'rest') && 'text-muted',
+          kind === 'future' && 'text-muted opacity-60',
+          isToday && kind === 'done' && 'font-extrabold',
+        )}
+      >
+        {label}
+      </span>
+    </span>
+  );
+}
+
+/** The small mark under the date: today, a missed session, or a training day still ahead. */
+function SubMark({
+  kind,
+  planned,
+  isToday,
+}: {
+  kind: DayStatusKind;
+  planned: number;
+  isToday: boolean;
+}) {
+  let mark = null;
+  if (isToday) mark = <span className="h-1 w-3 rounded-full bg-accent" />;
+  else if (kind === 'missed')
+    mark = <span className="text-[10px] font-bold leading-none text-accent-fg">✕</span>;
+  else if (kind === 'future' && planned > 0)
+    mark = <span className="h-1 w-1 rounded-full bg-muted" />;
+  // Fixed height either way, so every date in a row lines up.
+  return (
+    <span aria-hidden="true" className="grid h-2.5 place-items-center">
+      {mark}
+    </span>
+  );
+}
+
+interface Summary {
+  rate: number | null;
+  done: number;
+  partial: number;
+  missed: number;
+  excused: number;
+}
+
+/** Totals for the four weeks on screen, using the same rules as stats (today counts if logged). */
+function summarise(days: DayEntry[], today: string): Summary {
+  const s: Summary = { rate: null, done: 0, partial: 0, missed: 0, excused: 0 };
+  let planned = 0;
+  let done = 0;
+  for (const day of days) {
+    const st = computeDayStatus({ date: day.date, today, planned: day.planned, log: day });
+    if (st.kind === 'done') s.done++;
+    else if (st.kind === 'partial') s.partial++;
+    else if (st.kind === 'missed') s.missed++;
+    else if (st.kind === 'excused') s.excused++;
+    if (st.kind === 'done' || st.kind === 'partial' || st.kind === 'missed') {
+      planned += st.planned;
+      done += st.done;
+    } else if (st.kind === 'today') {
+      planned += st.done;
+      done += st.done;
+    }
+  }
+  s.rate = planned > 0 ? Math.round((done / planned) * 100) : null;
+  return s;
+}
 
 export default function CalendarPage() {
   const copy = useCopy();
@@ -88,38 +177,43 @@ export default function CalendarPage() {
 
   const effectiveToday = logs.data?.today ?? today;
   const selectedDay = logs.data?.days.find((d) => d.date === selected) ?? null;
+  const summary = useMemo(
+    () => (logs.data ? summarise(logs.data.days, effectiveToday) : null),
+    [logs.data, effectiveToday],
+  );
 
   return (
     <>
       <PageHeader title={copy.calendarTitle} />
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <Button
-          variant="ghost"
+      <div className="mb-5 flex items-center justify-between">
+        <button
+          type="button"
+          className="grid h-11 w-11 place-items-center rounded-full text-muted active:bg-surface"
           onClick={() => setOffset((o) => o + 1)}
           aria-label={copy.earlierWeeks}
         >
           <ChevronLeft className="h-5 w-5" />
-          <span className="max-sm:sr-only">{copy.earlierWeeks}</span>
-        </Button>
+        </button>
         <p className="font-semibold tabular" aria-live="polite">
           {shortDate(from)} – {shortDate(to)}
         </p>
-        <Button
-          variant="ghost"
+        <button
+          type="button"
+          className="grid h-11 w-11 place-items-center rounded-full text-muted active:bg-surface disabled:opacity-30"
           onClick={() => setOffset((o) => Math.max(0, o - 1))}
           disabled={offset === 0}
           aria-label={copy.laterWeeks}
         >
-          <span className="max-sm:sr-only">{copy.laterWeeks}</span>
           <ChevronRight className="h-5 w-5" />
-        </Button>
+        </button>
       </div>
 
       {logs.isPending ? (
         <LoadingRegion label="Loading calendar">
+          <Skeleton className="mb-5 h-24" />
           <div className="grid grid-cols-7 gap-1">
             {Array.from({ length: 28 }, (_, i) => (
-              <Skeleton key={i} className="h-14" />
+              <Skeleton key={i} className="h-12" />
             ))}
           </div>
         </LoadingRegion>
@@ -130,50 +224,40 @@ export default function CalendarPage() {
           onRetry={() => void logs.refetch()}
         />
       ) : (
-        <div role="grid" aria-label={`Training calendar ${shortDate(from)} to ${shortDate(to)}`}>
-          <div role="row" className="mb-1 grid grid-cols-7 gap-1">
-            {WEEKDAY_SHORT.map((d, i) => (
-              <span
-                role="columnheader"
-                key={d}
-                aria-label={WEEKDAY_NAMES[i]}
-                className="text-center text-sm font-semibold text-muted"
-              >
-                {d}
-              </span>
-            ))}
-          </div>
-          {[0, 1, 2, 3].map((w) => (
-            <div role="row" key={w} className="mb-1.5 grid grid-cols-7 gap-1">
-              {logs.data.days.slice(w * 7, w * 7 + 7).map((day) => (
-                <DayCell
-                  key={day.date}
-                  day={day}
-                  today={effectiveToday}
-                  onOpen={() => setSelected(day.date)}
-                />
+        <>
+          {summary && <SummaryCard summary={summary} />}
+          <div
+            role="grid"
+            aria-label={`Training calendar ${shortDate(from)} to ${shortDate(to)}`}
+            className="rounded-lg bg-surface px-2 pb-2 pt-3"
+          >
+            <div role="row" className="mb-1 grid grid-cols-7">
+              {WEEKDAY_SHORT.map((d, i) => (
+                <span
+                  role="columnheader"
+                  key={d}
+                  aria-label={WEEKDAY_NAMES[i]}
+                  className="text-center text-xs font-semibold uppercase tracking-wide text-muted"
+                >
+                  {d.slice(0, 1)}
+                </span>
               ))}
             </div>
-          ))}
-        </div>
+            {[0, 1, 2, 3].map((w) => (
+              <div role="row" key={w} className="grid grid-cols-7">
+                {logs.data.days.slice(w * 7, w * 7 + 7).map((day) => (
+                  <DayCell
+                    key={day.date}
+                    day={day}
+                    today={effectiveToday}
+                    onOpen={() => setSelected(day.date)}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        </>
       )}
-
-      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Legend">
-        {LEGEND.map(([kind, label, sample]) => (
-          <li key={kind} className="flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className={cx(
-                'grid h-6 min-w-6 place-items-center rounded border px-1 text-xs font-bold',
-                STATE_STYLE[kind],
-              )}
-            >
-              {sample}
-            </span>
-            {label}
-          </li>
-        ))}
-      </ul>
 
       <DaySheet
         day={selectedDay}
@@ -185,10 +269,42 @@ export default function CalendarPage() {
   );
 }
 
+/** Hit rate for the window, then one count per state; each count doubles as the legend. */
+function SummaryCard({ summary }: { summary: Summary }) {
+  const items: Array<[kind: DayStatusKind, label: string, count: number, frac: number]> = [
+    ['done', 'Done', summary.done, 1],
+    ['partial', 'Partial', summary.partial, 0.4],
+    ['missed', 'Missed', summary.missed, 0],
+  ];
+  items.push(['excused', 'Excused', summary.excused, 0]);
+  return (
+    <section aria-label="These four weeks" className="mb-4 rounded-lg bg-surface p-4">
+      <p className="flex items-baseline gap-2">
+        <span className="font-display text-3xl font-bold italic tabular">
+          {summary.rate === null ? '–' : `${summary.rate}%`}
+        </span>
+        <span className="text-sm text-muted">of planned muscles hit</span>
+      </p>
+      <ul className="mt-4 grid grid-cols-4 gap-2">
+        {items.map(([kind, label, count, frac]) => (
+          <li key={kind} className="flex flex-col gap-1">
+            <span className="flex items-center gap-1.5">
+              <DayMark kind={kind} frac={frac} label="" isToday={false} small />
+              <span className="font-semibold tabular">{count}</span>
+            </span>
+            <span className="text-xs text-muted">{label}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function DayCell({ day, today, onOpen }: { day: DayEntry; today: string; onOpen: () => void }) {
   const status = computeDayStatus({ date: day.date, today, planned: day.planned, log: day });
-  const label = stateLabel(status.kind, status.planned, status.done);
+  const isToday = day.date === today;
   const isFuture = status.kind === 'future';
+  const frac = status.planned ? status.done / status.planned : 0;
   return (
     <div role="gridcell">
       <button
@@ -196,15 +312,11 @@ function DayCell({ day, today, onOpen }: { day: DayEntry; today: string; onOpen:
         disabled={isFuture}
         onClick={onOpen}
         aria-label={`${longDate(day.date)}: ${describe(status.kind, status.planned, status.done)}`}
-        aria-current={day.date === today ? 'date' : undefined}
-        className={cx(
-          'flex h-14 w-full flex-col items-center justify-center rounded-[8px] border text-center active:scale-95 disabled:active:scale-100',
-          STATE_STYLE[status.kind],
-          day.date === today && 'ring-2 ring-accent ring-offset-1 ring-offset-bg',
-        )}
+        aria-current={isToday ? 'date' : undefined}
+        className="flex h-14 w-full flex-col items-center justify-center gap-1 rounded-md active:bg-surface-2 disabled:active:bg-transparent"
       >
-        <span className="text-sm font-semibold leading-none">{dayNumber(day.date)}</span>
-        <span className="mt-1 text-xs font-bold leading-none tabular">{label}</span>
+        <DayMark kind={status.kind} frac={frac} label={dayNumber(day.date)} isToday={isToday} />
+        <SubMark kind={status.kind} planned={status.planned} isToday={isToday} />
       </button>
     </div>
   );
@@ -229,94 +341,131 @@ function DaySheet({
   const status = computeDayStatus({ date: day.date, today, planned: day.planned, log: day });
   const planned = muscles.filter((m) => day.planned.includes(m.slug));
   const extras = muscles.filter((m) => !day.planned.includes(m.slug));
+  const extrasLogged = extras.filter((m) => day.muscles.includes(m.slug)).length;
   const save = (next: { muscles?: string[]; excused?: boolean }) =>
     void saveDay(queryClient, day.date, {
       muscles: next.muscles ?? day.muscles,
       excused: next.excused ?? day.excused,
     });
+  const onToggle = (slug: string) => {
+    tick();
+    save({ muscles: toggle(day.muscles, slug) });
+  };
   const weekday = WEEKDAY_NAMES[weekdayIndex(day.date)];
+  const allDone = planned.length > 0 && status.done === status.planned;
 
   return (
     <BottomSheet open onClose={onClose} title={longDate(day.date)}>
-      <p className="mb-3 text-muted">
-        {day.excused
-          ? copy.dayExcused
-          : planned.length === 0
-            ? `${copy.dayRest} (${weekday})`
-            : `${status.done} of ${status.planned} planned muscles done`}
-      </p>
-      {!day.excused && planned.length > 0 && (
-        <ul className="mb-3 flex flex-col gap-2">
-          {planned.map((m) => (
-            <li key={m.slug}>
-              <MuscleToggle
-                size="sm"
-                name={m.name}
-                done={day.muscles.includes(m.slug)}
-                onToggle={() => {
-                  tick();
-                  save({ muscles: toggle(day.muscles, m.slug) });
-                }}
-              />
-            </li>
-          ))}
-        </ul>
-      )}
-      {!day.excused && (
-        <>
-          <Button
-            block
-            className="mb-2 justify-between"
-            aria-expanded={showExtras}
-            onClick={() => setShowExtras((v) => !v)}
-          >
-            Other muscles
-            {extras.some((m) => day.muscles.includes(m.slug)) &&
-              ` (${extras.filter((m) => day.muscles.includes(m.slug)).length} logged)`}
-          </Button>
-          {showExtras && (
-            <ul className="mb-3 grid grid-cols-2 gap-2">
-              {extras.map((m) => (
-                <li key={m.slug}>
-                  <MuscleToggle
-                    size="sm"
-                    name={m.name}
-                    done={day.muscles.includes(m.slug)}
-                    onToggle={() => {
-                      tick();
-                      save({ muscles: toggle(day.muscles, m.slug) });
-                    }}
-                  />
+      <div className="flex flex-col gap-5">
+        <p className="text-muted">
+          {day.excused
+            ? copy.dayExcused
+            : planned.length === 0
+              ? `${copy.dayRest} (${weekday})`
+              : `${status.done} of ${status.planned} planned muscles done`}
+        </p>
+
+        {!day.excused && planned.length > 0 && (
+          <ul className="grid grid-cols-2 gap-2">
+            {planned.map((m) => (
+              <li key={m.slug}>
+                <MuscleTag
+                  slug={m.slug}
+                  name={m.name}
+                  done={day.muscles.includes(m.slug)}
+                  onToggle={() => onToggle(m.slug)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {!day.excused && day.exercises.length > 0 && (
+          <section aria-labelledby="day-lifts">
+            <h3
+              id="day-lifts"
+              className="mb-1 text-sm font-semibold uppercase tracking-wide text-muted"
+            >
+              Lifts
+            </h3>
+            <ul>
+              {day.exercises.map((e) => (
+                <li
+                  key={e.name}
+                  className="flex min-h-10 items-center justify-between gap-3 border-b border-line last:border-b-0"
+                >
+                  <span>{e.name}</span>
+                  <span className="text-sm text-muted tabular">
+                    {e.weight !== undefined && e.reps !== undefined && e.unit
+                      ? formatSet({ weight: e.weight, unit: e.unit, reps: e.reps })
+                      : '✓'}
+                  </span>
                 </li>
               ))}
             </ul>
-          )}
-        </>
-      )}
-      <div className="grid grid-cols-2 gap-2">
-        {!day.excused && planned.length > 0 && (
-          <Button
-            variant="primary"
-            className="col-span-2"
-            onClick={() => {
-              tick();
-              save({ muscles: [...new Set([...day.muscles, ...day.planned])] });
-            }}
-          >
-            Mark all done
-          </Button>
+          </section>
         )}
-        <Button onClick={() => save({ excused: !day.excused })}>
-          {day.excused ? copy.unexcuseDay : copy.excuseDay}
-        </Button>
-        <Button
-          variant="ghost"
-          disabled={!day.logged}
-          onClick={() => void clearDay(queryClient, day.date)}
-          className="border-line"
-        >
-          {copy.clearDay}
-        </Button>
+
+        {!day.excused && (
+          <div>
+            <button
+              type="button"
+              className="min-h-11 text-sm font-semibold text-muted underline-offset-4 hover:underline"
+              aria-expanded={showExtras}
+              onClick={() => setShowExtras((v) => !v)}
+            >
+              {showExtras ? 'Hide other muscles' : 'Other muscles'}
+              {extrasLogged > 0 && ` (${extrasLogged} logged)`}
+            </button>
+            {showExtras && (
+              <ul className="mt-2 grid grid-cols-2 gap-2">
+                {extras.map((m) => (
+                  <li key={m.slug}>
+                    <MuscleTag
+                      slug={m.slug}
+                      name={m.name}
+                      done={day.muscles.includes(m.slug)}
+                      onToggle={() => onToggle(m.slug)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        <div className="flex flex-col gap-1">
+          {!day.excused && planned.length > 0 && !allDone && (
+            <Button
+              variant="primary"
+              block
+              className="min-h-12 rounded-lg!"
+              onClick={() => {
+                tick();
+                save({ muscles: [...new Set([...day.muscles, ...day.planned])] });
+              }}
+            >
+              Mark all done
+            </Button>
+          )}
+          <div className="grid grid-cols-2">
+            <Button
+              variant="ghost"
+              className="text-sm"
+              onClick={() => save({ excused: !day.excused })}
+            >
+              {day.excused ? copy.unexcuseDay : copy.excuseDay}
+            </Button>
+            <Button
+              variant="ghost"
+              className="text-sm text-muted"
+              disabled={!day.logged}
+              onClick={() => void clearDay(queryClient, day.date)}
+            >
+              {copy.clearDay}
+            </Button>
+          </div>
+        </div>
       </div>
     </BottomSheet>
   );

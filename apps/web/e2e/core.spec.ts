@@ -95,7 +95,9 @@ test.describe('core flows', () => {
     await expect(page.getByText('100 kg × 5').first()).toBeVisible();
   });
 
-  test('acceptance 1: a past Monday with one of two muscles shows 1/2', async ({ page }) => {
+  test('acceptance 1: a past Monday with one of two muscles shows 1 of 2 done', async ({
+    page,
+  }) => {
     const request = page.request;
     const user = await registerApi(request);
     await putPlan(request, user, week({ 0: ['chest', 'triceps'] }));
@@ -103,12 +105,11 @@ test.describe('core flows', () => {
     await openApp(page, '/calendar');
     // First Monday in the 4-week grid is always in the past.
     const mondayCell = page.getByRole('gridcell').first().getByRole('button');
-    await expect(mondayCell).toContainText('✕');
+    await expect(mondayCell).toHaveAccessibleName(/missed, 0 of 2 done/);
     await mondayCell.click();
     const sheet = page.getByRole('dialog');
     await sheet.getByRole('button', { name: /^Chest/ }).click();
     await page.keyboard.press('Escape');
-    await expect(mondayCell).toContainText('1/2');
     await expect(mondayCell).toHaveAccessibleName(/1 of 2 done/);
   });
 
