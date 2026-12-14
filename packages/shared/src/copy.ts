@@ -284,12 +284,12 @@ export const catalog = {
   recapPrs: e('New PRs', 'New PRs'),
   recapAllSolid: e('Nothing slipped. Dad checked twice.', 'Nothing slipped.'),
   weekLineCheer: e(
-    ({ count }: { count: number }) => `${count} for ${count} this week. Dad saw every one.`,
-    ({ count }: { count: number }) => `${count} of ${count} training days done this week.`,
+    ({ count }: { count: number }) => `${count} for ${count} in 7 days. Dad saw every one.`,
+    ({ count }: { count: number }) => `${count} of ${count} training days done in the last 7 days.`,
   ),
   weekLineSummary: e(
-    ({ count, total }: Progress) => `This week: ${count} of ${total} training days complete.`,
-    ({ count, total }: Progress) => `This week: ${count} of ${total} training days complete.`,
+    ({ count, total }: Progress) => `Last 7 days: ${count} of ${total} training days complete.`,
+    ({ count, total }: Progress) => `Last 7 days: ${count} of ${total} training days complete.`,
   ),
 
   // Auth and onboarding

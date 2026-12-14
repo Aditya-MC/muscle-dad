@@ -268,7 +268,7 @@ export default function TodayPage() {
       {header}
       <RecapRow />
 
-      {/* Edge to edge: the ring bleeds past the page padding; this week's line runs behind it. */}
+      {/* Edge to edge: the ring bleeds past the page padding; the last 7 days run behind it. */}
       <div className="relative -mx-4 overflow-x-clip">
         <WeekLine points={week.points} onTrack={week.onTrack} />
         <ProgressRing

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DayEntry } from '@muscle-dad/shared';
 import { smoothPath, weekLine } from './weekLine';
 
-// Thursday; the week starts Monday 2026-12-07.
+// Thursday; the line covers Fri 2026-12-04 .. Thu 2026-12-10.
 const TODAY = '2026-12-10';
 const day = (
   date: string,
@@ -24,88 +24,69 @@ const day = (
 describe('weekLine', () => {
   const values = (w: ReturnType<typeof weekLine>) => w.points.map((p) => +p.value.toFixed(3));
 
-  it('climbs with every training day done, from the floor before Monday', () => {
-    // Training days up to today: Mon, Tue, Thu (Sat is later); Wed rest.
-    const w = weekLine(
-      [
-        day('2026-12-07', ['chest'], ['chest']),
-        day('2026-12-08', ['back'], ['back']),
-        day('2026-12-09', []),
-        day('2026-12-10', ['legs'], ['legs']),
-        day('2026-12-12', ['core']),
-      ],
-      TODAY,
-    );
-    expect(values(w)).toEqual([0, 0.333, 0.667, 0.667, 1]);
-    expect(w.onTrack).toBe(true);
-    expect(w.completeDays).toBe(3);
+  it('covers the last 7 days, oldest on the left and today on the right', () => {
+    const w = weekLine([day('2026-12-07', ['chest'], ['chest'])], TODAY);
+    expect(w.points.map((p) => p.date)).toEqual([
+      '2026-12-04',
+      '2026-12-05',
+      '2026-12-06',
+      '2026-12-07',
+      '2026-12-08',
+      '2026-12-09',
+      '2026-12-10',
+    ]);
   });
 
-  it('never dips for today before anything is logged', () => {
+  it('goes up for days done, down for misses and sits in the middle for rest', () => {
     const w = weekLine(
       [
-        day('2026-12-07', ['chest'], ['chest']),
-        day('2026-12-08', ['back'], ['back']),
-        day('2026-12-10', ['legs']),
-        day('2026-12-11', ['core']),
-      ],
-      TODAY,
-    );
-    // Mon, Tue and today count: two thirds up, waiting for today to peak.
-    expect(values(w)).toEqual([0, 0.333, 0.667, 0.667, 0.667]);
-    expect(w.trainingDays).toBe(2);
-    expect(w.onTrack).toBe(true);
-  });
-
-  it('lifts partly for a partial day and dips only for a day with nothing logged', () => {
-    const w = weekLine(
-      [
-        day('2026-12-07', ['chest', 'back'], ['chest', 'back']),
-        day('2026-12-08', ['legs', 'core'], ['legs']),
-        day('2026-12-09', ['back']),
+        day('2026-12-04', ['chest'], ['chest']),
+        day('2026-12-05', ['back']),
+        day('2026-12-06', []),
+        day('2026-12-07', ['legs', 'core'], ['legs']),
+        day('2026-12-08', ['chest'], ['chest']),
+        day('2026-12-09', ['back'], [], true),
         day('2026-12-10', ['legs']),
       ],
       TODAY,
     );
-    // step = 1/4: +0.25, +0.125, -0.125 (miss), today held.
-    expect(values(w)).toEqual([0, 0.25, 0.375, 0.25, 0.25]);
+    // done, missed, rest, half, done, excused, today pending.
+    expect(values(w)).toEqual([1, -1, 0, 0, 1, 0, 0]);
+    expect(w.trainingDays).toBe(4);
+    expect(w.completeDays).toBe(2);
     expect(w.onTrack).toBe(false);
   });
 
-  it('holds through rest and excused days', () => {
+  it('never dips for today: pending sits in the middle, partial only goes up', () => {
+    const pending = weekLine([day('2026-12-10', ['a', 'b'])], TODAY);
+    expect(pending.points.at(-1)?.value).toBe(0);
+    expect(pending.trainingDays).toBe(0);
+    const partial = weekLine([day('2026-12-10', ['a', 'b'], ['a'])], TODAY);
+    expect(partial.points.at(-1)?.value).toBe(0.5);
+    expect(partial.trainingDays).toBe(1);
+  });
+
+  it('a week with no training done still shows its ups and downs', () => {
     const w = weekLine(
-      [
-        day('2026-12-07', ['chest'], ['chest']),
-        day('2026-12-08', []),
-        day('2026-12-09', ['back'], [], true),
-        day('2026-12-10', ['back']),
-      ],
+      [day('2026-12-07', ['a']), day('2026-12-08', []), day('2026-12-09', ['a'])],
       TODAY,
     );
-    expect(values(w)).toEqual([0, 0.5, 0.5, 0.5, 0.5]);
+    expect(values(w)).toEqual([0, 0, 0, -1, 0, -1, 0]);
   });
 
-  it('is on track only after two full days with nothing half done', () => {
-    const one = weekLine([day('2026-12-07', ['a'], ['a']), day('2026-12-08', ['b'])], '2026-12-08');
+  it('is on track only after two full days with nothing short', () => {
+    const two = weekLine(
+      [day('2026-12-08', ['a'], ['a']), day('2026-12-09', ['b'], ['b']), day('2026-12-10', ['c'])],
+      TODAY,
+    );
+    expect(two.onTrack).toBe(true);
+    const one = weekLine([day('2026-12-09', ['a'], ['a']), day('2026-12-10', ['b'])], TODAY);
     expect(one.onTrack).toBe(false);
-    const partialToday = weekLine(
-      [
-        day('2026-12-07', ['a'], ['a']),
-        day('2026-12-08', ['b'], ['b']),
-        day('2026-12-09', ['a', 'b'], ['a']),
-      ],
-      '2026-12-09',
-    );
-    expect(partialToday.onTrack).toBe(true);
   });
 
-  it('stays within 0..1 and draws nothing without training days', () => {
-    const misses = weekLine(
-      [day('2026-12-07', ['a']), day('2026-12-08', ['a']), day('2026-12-09', ['a'])],
-      TODAY,
-    );
-    expect(Math.min(...values(misses))).toBe(0);
-    expect(weekLine([day('2026-12-07', [])], '2026-12-07').points).toEqual([]);
+  it('draws nothing without a training day in the window', () => {
+    expect(weekLine([day('2026-12-09', [])], TODAY).points).toEqual([]);
+    expect(weekLine([day('2026-12-01', ['a'], ['a'])], TODAY).points).toEqual([]);
     expect(weekLine([], TODAY).points).toEqual([]);
   });
 });

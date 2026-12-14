@@ -230,44 +230,48 @@
   }
 }
 
-/* This week's line behind the ring: thin graphite, draws in once; today's dot is red. */
-.md-week-line {
-  stroke: color-mix(in srgb, var(--md-muted) 55%, transparent);
-  stroke-width: 1.5px;
-  stroke-linecap: round;
+/* The last 7 days behind the ring: a neon red line with an arrowhead that draws in once. */
+.md-week-mid {
+  stroke: color-mix(in srgb, var(--md-muted) 18%, transparent);
+  stroke-width: 1px;
+  stroke-dasharray: 2 4;
+  animation: md-week-fade 0.6s ease-out both;
 }
-.md-week-line-high {
+.md-week-line {
   stroke: var(--md-accent-fg);
   stroke-width: 2px;
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--md-accent) 70%, transparent));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px var(--md-accent-fg))
+    drop-shadow(0 0 6px color-mix(in srgb, var(--md-accent) 80%, transparent));
 }
-.md-week-line-draw {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-  animation: md-week-draw 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+.md-week-line-high {
+  stroke-width: 2.5px;
+  filter: drop-shadow(0 0 3px var(--md-accent-fg)) drop-shadow(0 0 10px var(--md-accent));
 }
-@keyframes md-week-draw {
+/* The draw-in itself runs in WeekLine.tsx (one clock for the line and the arrow). */
+.md-week-line-in {
+  animation: md-week-fade 0.5s ease-out both;
+}
+@keyframes md-week-fade {
   from {
-    stroke-dashoffset: 1;
+    opacity: 0;
   }
 }
-.md-week-dot {
-  box-shadow: 0 0 6px color-mix(in srgb, var(--md-accent) 70%, transparent);
-  animation: md-week-dot 0.3s ease-out 0.75s both;
+.md-week-arrow {
+  fill: var(--md-accent-fg);
+  stroke: var(--md-accent-fg);
+  stroke-width: 1px;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px var(--md-accent-fg)) drop-shadow(0 0 8px var(--md-accent));
 }
 .md-week-cheer {
-  animation: md-week-cheer 0.4s ease-out 0.9s both;
+  animation: md-week-cheer 0.4s ease-out 1.5s both;
 }
 @keyframes md-week-cheer {
   from {
     opacity: 0;
     transform: translateY(4px);
-  }
-}
-@keyframes md-week-dot {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.4);
   }
 }
 
