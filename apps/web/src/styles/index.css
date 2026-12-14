@@ -275,6 +275,24 @@
   }
 }
 
+/* Muscle ticket: the check lands like a stamp when a muscle is ticked. */
+.md-stamp {
+  animation: md-stamp 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+@keyframes md-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.9) rotate(-14deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.88) rotate(2deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
 /* Body map: each muscle group sets --mc (its pastel colour). */
 .mb-base {
   fill: var(--md-body);
