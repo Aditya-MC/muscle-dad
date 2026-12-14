@@ -317,3 +317,55 @@ test.describe('Catch-up plan', () => {
     await expect(card.getByRole('button', { name: `Undo ${missed} catch-up` })).toBeVisible();
   });
 });
+
+test.describe('Recap', () => {
+  test('last week’s recap: on Insights any day, on Today Monday to Wednesday until closed', async ({
+    page,
+  }) => {
+    const request = page.request;
+    const user = await registerApi(request);
+    await putPlan(
+      request,
+      user,
+      week({
+        0: ['chest'],
+        1: ['back'],
+        2: ['chest'],
+        3: ['back'],
+        4: ['chest'],
+        5: ['back'],
+        6: ['chest'],
+      }),
+    );
+    await backdatePlan(user.email);
+    // Week before last: nothing logged. Last week: every day done.
+    const monday = new Date();
+    monday.setUTCDate(monday.getUTCDate() - todayIndexUtc() - 7);
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday);
+      d.setUTCDate(monday.getUTCDate() + i);
+      const res = await request.put(`/api/v1/logs/${d.toISOString().slice(0, 10)}`, {
+        headers: { authorization: `Bearer ${user.token}` },
+        data: { muscles: [i % 2 === 0 ? 'chest' : 'back'], excused: false },
+      });
+      expect(res.ok()).toBeTruthy();
+    }
+
+    await openApp(page, '/insights');
+    await page.getByRole('button', { name: /Dad’s week in review/ }).click();
+    const sheet = page.getByRole('dialog', { name: 'Dad’s week in review' });
+    await expect(sheet).toContainText('Up from 0% to 100%');
+    await expect(sheet).toContainText('7/7');
+    await page.keyboard.press('Escape');
+
+    if (todayIndexUtc() > 2) return; // Today shows it Monday to Wednesday only
+    await page.getByRole('link', { name: 'Today' }).last().click();
+    const card = page.getByRole('region', { name: 'Dad’s week in review' });
+    await expect(card).toContainText('Up from 0% to 100%');
+    await card.getByRole('button', { name: 'Close Dad’s week in review' }).click();
+    await expect(card).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Dad’s week in review' })).toHaveCount(0);
+  });
+});

@@ -1,6 +1,11 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { StatsQuerySchema, StatsResponseSchema } from '@muscle-dad/shared';
+import {
+  RecapQuerySchema,
+  RecapResponseSchema,
+  StatsQuerySchema,
+  StatsResponseSchema,
+} from '@muscle-dad/shared';
 import type { Services } from '../container.js';
 import { REFRESH_COOKIE, REFRESH_COOKIE_PATH } from './auth.js';
 
@@ -20,6 +25,18 @@ export const statsRoutes: FastifyPluginAsyncZod<{ services: Services }> = async 
       },
     },
     async (req) => services.stats.forUser(req.userId, req.query.window),
+  );
+
+  app.get(
+    '/recap',
+    {
+      schema: {
+        tags: ['stats'],
+        querystring: RecapQuerySchema,
+        response: { 200: RecapResponseSchema },
+      },
+    },
+    async (req) => services.stats.recap(req.userId, req.query.period),
   );
 
   app.get('/export', { schema: { tags: ['me'] } }, async (req, reply) => {

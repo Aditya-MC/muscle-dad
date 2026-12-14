@@ -194,3 +194,55 @@ describe('export and account deletion', () => {
     ).toBe(401);
   });
 });
+
+describe('GET /recap', () => {
+  const recap = async (user: TestUser, period: string) =>
+    ctx.app.inject({ method: 'GET', url: `/api/v1/recap?period=${period}`, headers: user.auth });
+
+  it('compares last week with the week before, with PRs from that week', async () => {
+    const user = await registerUser(ctx.app);
+    await setup(user, week({ 0: ['chest', 'triceps'], 2: ['back'] }));
+    // Week before (Nov 9-15): only chest on Monday. Last week (Nov 16-22): everything.
+    await log(user, '2026-11-09', ['chest']);
+    await log(user, '2026-11-16', ['chest', 'triceps']);
+    await log(user, '2026-11-18', ['back']);
+    const pr = await ctx.app.inject({
+      method: 'POST',
+      url: '/api/v1/prs',
+      headers: user.auth,
+      payload: {
+        muscle: 'back',
+        exercise: 'Deadlift',
+        weight: 140,
+        unit: 'kg',
+        reps: 5,
+        achievedOn: '2026-11-18',
+      },
+    });
+    expect(pr.statusCode).toBe(201);
+
+    const res = await recap(user, 'week');
+    expect(res.statusCode).toBe(200);
+    const r = res.json().recap;
+    expect(r.current).toMatchObject({ from: '2026-11-16', to: '2026-11-22', percent: 100 });
+    expect(r.previous.percent).toBe(33);
+    expect(r.trend).toBe('up');
+    expect(r.gains.map((m: { slug: string }) => m.slug).sort()).toEqual(['back', 'triceps']);
+    expect(r.prs).toEqual([expect.objectContaining({ exercise: 'Deadlift', weight: 140 })]);
+
+    // Someone else sees only their own (empty) recap.
+    const other = await registerUser(ctx.app);
+    expect((await recap(other, 'week')).json()).toEqual({ recap: null });
+  });
+
+  it('reviews last month and rejects an unknown period', async () => {
+    const user = await registerUser(ctx.app);
+    await setup(user, week({ 0: ['chest'] }));
+    await log(user, '2026-10-05', ['chest']);
+    await log(user, '2026-10-12', ['chest']);
+    const r = (await recap(user, 'month')).json().recap;
+    expect(r.current).toMatchObject({ from: '2026-10-01', to: '2026-10-31', sessions: 4, done: 2 });
+    expect(r.trend).toBe('first');
+    expect((await recap(user, 'year')).statusCode).toBe(400);
+  });
+});

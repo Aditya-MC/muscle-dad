@@ -12,3 +12,4 @@ export * from './muscles.js';
 export * from './prs.js';
 export * from './routines.js';
 export * from './catchup.js';
+export * from './recap.js';

@@ -37,6 +37,7 @@ import { MUSCLE_INK, muscleColor } from '../../lib/muscleColors';
 import { CheckIcon, ChevronRight } from '../../shell/icons';
 import { CatchUpCard } from '../catchup/CatchUpCard';
 import { InstallBanner } from '../pwa/InstallBanner';
+import { RecapRow } from '../recap/Recap';
 import { RoutineLifts } from './RoutineLifts';
 
 function TodaySkeleton() {
@@ -265,6 +266,7 @@ export default function TodayPage() {
   return (
     <>
       {header}
+      <RecapRow />
 
       {/* Edge to edge: the ring bleeds past the page padding; this week's line runs behind it. */}
       <div className="relative -mx-4 overflow-x-clip">

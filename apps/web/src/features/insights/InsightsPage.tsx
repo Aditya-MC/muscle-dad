@@ -9,6 +9,7 @@ import {
 } from '@muscle-dad/shared';
 import { Mascot } from '../../components/Mascot';
 import { ProfileCard } from '../catchup/ProfileCard';
+import { RecapLinks } from '../recap/Recap';
 import { Card, ErrorState, LoadingRegion, PageHeader, Skeleton } from '../../components/ui';
 import { usePlan, useStats } from '../../data/queries';
 import { useCopy } from '../../lib/copy';
@@ -185,6 +186,8 @@ export default function InsightsPage() {
         {shortDate(s.windowStart)} – {shortDate(s.today)}. Excused days and today’s unticked muscles
         don’t count.
       </p>
+
+      <RecapLinks />
 
       {!hasData && (
         <Card className="mb-4 flex items-center gap-4">

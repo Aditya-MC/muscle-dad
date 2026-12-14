@@ -6,6 +6,8 @@ import type {
   Muscle,
   PlanHistoryResponse,
   PlanResponse,
+  RecapPeriod,
+  RecapResponse,
   StatsResponse,
 } from '@muscle-dad/shared';
 import { useAuth } from '../auth/AuthProvider';
@@ -22,6 +24,8 @@ export const keys = {
   logs: (from: string, to: string) => ['logs', from, to] as const,
   statsAll: ['stats'] as const,
   stats: (window: number) => ['stats', window] as const,
+  /** Under 'stats', so every log sync that refreshes stats refreshes recaps too. */
+  recap: (period: RecapPeriod) => ['stats', 'recap', period] as const,
   notificationSettings: ['notification-settings'] as const,
   prs: ['prs'] as const,
   catchUpAll: ['catchup'] as const,
@@ -85,4 +89,12 @@ export function useToday() {
   const { user } = useAuth();
   const today = clientToday(user?.timezone);
   return { today, ...fourWeekRange(today) };
+}
+
+export function useRecap(period: RecapPeriod, enabled = true) {
+  return useQuery({
+    queryKey: keys.recap(period),
+    queryFn: () => api<RecapResponse>(`/recap?period=${period}`).then((r) => r.recap),
+    enabled,
+  });
 }

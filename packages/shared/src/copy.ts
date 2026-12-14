@@ -26,6 +26,11 @@ const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n =
 
 type Muscles = { muscles: readonly string[] };
 type Progress = { count: number; total: number };
+type RecapLine = {
+  trend: 'up' | 'down' | 'steady' | 'first';
+  percent: number;
+  prev: number | null;
+};
 
 export const catalog = {
   // Verdicts
@@ -218,6 +223,54 @@ export const catalog = {
     'No PRs for these muscles yet.',
   ),
   restDayChip: e('Rest day', 'Rest day'),
+  // Recaps (Mondays and the 1st of the month)
+  recapWeekTitle: e('Dad’s week in review', 'Last week'),
+  recapMonthTitle: e(
+    ({ month }: { month: string }) => `Dad’s ${month} review`,
+    ({ month }: { month: string }) => `${month} recap`,
+  ),
+  recapHeadline: e(
+    ({ trend, percent, prev }: RecapLine) =>
+      trend === 'up'
+        ? `Up from ${prev}% to ${percent}%. Dad noticed.`
+        : trend === 'down'
+          ? `Down from ${prev}% to ${percent}%. Dad’s still in your corner.`
+          : trend === 'steady'
+            ? `Steady at ${percent}%. Dad likes steady.`
+            : `${percent}% of the plan done. Dad’s first report card.`,
+    ({ trend, percent, prev }: RecapLine) =>
+      trend === 'up'
+        ? `Up from ${prev}% to ${percent}%.`
+        : trend === 'down'
+          ? `Down from ${prev}% to ${percent}%.`
+          : trend === 'steady'
+            ? `Steady at ${percent}%.`
+            : `${percent}% of planned muscles done.`,
+  ),
+  recapSignoff: e(
+    ({ trend }: { trend: RecapLine['trend'] }): string =>
+      trend === 'up'
+        ? 'Keep this up and Dad’s buying the protein.'
+        : trend === 'down'
+          ? 'Every comeback starts with one session. Dad’ll be there.'
+          : trend === 'steady'
+            ? 'Consistency is the whole game. Dad approves.'
+            : 'Dad’s got a baseline now. Let’s beat it.',
+    ({ trend }: { trend: RecapLine['trend'] }): string =>
+      trend === 'up'
+        ? 'Keep it going.'
+        : trend === 'down'
+          ? 'One full session gets it back on track.'
+          : trend === 'steady'
+            ? 'Consistent. That’s the goal.'
+            : 'This is your baseline.',
+  ),
+  recapViewMore: e('View more', 'View more'),
+  recapImproved: e('Got better', 'Improved'),
+  recapSlipped: e('Slipped', 'Slipped'),
+  recapWatch: e('Days to watch', 'Days to watch'),
+  recapPrs: e('New PRs', 'New PRs'),
+  recapAllSolid: e('Nothing slipped. Dad checked twice.', 'Nothing slipped.'),
   weekLineCheer: e(
     ({ count }: { count: number }) => `${count} for ${count} this week. Dad saw every one.`,
     ({ count }: { count: number }) => `${count} of ${count} training days done this week.`,

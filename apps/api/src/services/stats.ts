@@ -1,7 +1,17 @@
-import { computeStats, statsLogsFrom, todayIn, type StatsResponse } from '@muscle-dad/shared';
+import {
+  buildRecap,
+  computeStats,
+  recapRange,
+  statsLogsFrom,
+  todayIn,
+  type RecapPeriod,
+  type RecapResponse,
+  type StatsResponse,
+} from '@muscle-dad/shared';
 import type { CatchUpRepo } from '../repositories/catchup.js';
 import type { LogsRepo } from '../repositories/logs.js';
 import type { MusclesRepo } from '../repositories/muscles.js';
+import type { PrsRepo } from '../repositories/prs.js';
 import type { AccountService } from './account.js';
 import type { PlansService } from './plans.js';
 
@@ -10,6 +20,7 @@ export function createStatsService(deps: {
   logs: LogsRepo;
   catchUp: CatchUpRepo;
   muscles: MusclesRepo;
+  prs: PrsRepo;
   plans: PlansService;
   account: AccountService;
   now?: () => Date;
@@ -18,6 +29,29 @@ export function createStatsService(deps: {
   const now = deps.now ?? (() => new Date());
 
   return {
+    /** Dad's recap of the last complete week or month, against the one before it. */
+    async recap(userId: string, period: RecapPeriod, at: Date = now()): Promise<RecapResponse> {
+      const today = todayIn(await account.timezoneOf(userId), at);
+      const { current, previous } = recapRange(period, today);
+      const [muscleList, planVersions, logRows, extras, prList] = await Promise.all([
+        muscles.list(),
+        plans.versionsFor(userId),
+        logs.listRange(userId, previous.from, current.to),
+        deps.catchUp.extras(userId, previous.from, current.to),
+        deps.prs.list(userId),
+      ]);
+      const recap = buildRecap({
+        period,
+        today,
+        muscles: muscleList.map((m) => ({ slug: m.slug, name: m.name })),
+        planVersions,
+        logs: logRows.map((l) => ({ date: l.date, excused: l.excused, muscles: l.muscles })),
+        extras,
+        prs: prList,
+      });
+      return { recap };
+    },
+
     async forUser(userId: string, windowDays: number, at: Date = now()): Promise<StatsResponse> {
       const tz = await account.timezoneOf(userId);
       return this.forUserInTz(userId, tz, windowDays, at);

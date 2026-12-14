@@ -135,6 +135,17 @@ extras, date)` must be used wherever planned muscles are needed (logs, stats, re
 - The randomized test in `catchup.test.ts` checks 300 plans never break a hard rule; keep it
   passing when changing weights.
 
+## Recaps (packages/shared/src/recap.ts)
+
+Dad's review of the last complete week (Mon–Sun) or calendar month, against the one before.
+`buildRecap` uses the stats counting rules (excused skipped, catch-ups count as planned) and
+returns null when nothing was planned. Trend: up/down at ±5 points, else steady; "first" when the
+period before had no plan. Gains/slips are per-muscle moves of ≥20 points (slips also include
+muscles missed entirely). `GET /recap?period=week|month`. Today shows one line (`RecapRow`) on
+days 1–3 of a month (month wins) or Monday–Wednesday (`recapsDue`), until closed (closing is
+per device, `prefs.recapsClosed`). Insights always lists both. The query key sits under
+`['stats']`, so log syncs refresh it.
+
 ## Business rules (implemented once in packages/shared/src/stats.ts)
 
 - Window: last N days (default 28) ending today in the user's timezone. Skip future dates and

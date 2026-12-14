@@ -11,6 +11,8 @@ export interface Prefs {
   prUnit: 'kg' | 'lb';
   /** Let the catch-up planner use rest days. */
   catchUpRestDays: boolean;
+  /** Recaps closed on Today, as `${period}:${from}` (only the latest few are kept). */
+  recapsClosed: string[];
 }
 
 const KEY = 'md.prefs';
@@ -21,6 +23,7 @@ const DEFAULTS: Prefs = {
   installDismissedAt: null,
   prUnit: 'kg',
   catchUpRestDays: false,
+  recapsClosed: [],
 };
 
 function read(): Prefs {

@@ -61,6 +61,7 @@ export function createServices(db: Db, env: Env, opts: ServiceOptions = {}) {
     catchUp: repos.catchUp,
     logs: repos.logs,
     muscles: repos.muscles,
+    prs: repos.prs,
     plans,
     account,
     now,
