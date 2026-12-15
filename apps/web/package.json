@@ -11,9 +11,9 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fontsource-variable/google-sans-flex": "^5.3.5",
     "@fontsource/barlow": "^5",
     "@fontsource/barlow-condensed": "^5",
-    "@fontsource/poppins": "^5",
     "@hookform/resolvers": "^3",
     "@muscle-dad/shared": "workspace:^",
     "@tanstack/react-query": "^5",

@@ -14,3 +14,6 @@ test-results
 *.log
 .DS_Store
 .pg-dev
+
+# Personal-use fonts: allowed in a personal app, not to be published in a public repo.
+apps/web/public/fonts/local/

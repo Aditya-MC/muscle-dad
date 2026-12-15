@@ -65,7 +65,7 @@ export function RoutineLifts({
       <div className="mb-3 flex items-center justify-between">
         <h2 id="todays-lifts" className="text-xl">
           {copy.todaysLifts}
-          <span className="ml-2 text-base font-normal not-italic text-muted tabular">
+          <span className="ml-2 text-base font-normal text-muted tabular">
             {doneCount}/{routine.exercises.length}
           </span>
         </h2>

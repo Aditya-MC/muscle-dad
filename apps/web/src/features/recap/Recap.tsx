@@ -235,7 +235,7 @@ export function RecapSheet({
         <div>
           <p className="text-sm text-muted">{range}</p>
           <div className="mt-1 flex items-center gap-3">
-            <span className="font-display text-5xl font-bold italic tabular">
+            <span className="font-display text-5xl font-bold tabular">
               {r.current.percent ?? 0}%
             </span>
             {r.deltaPoints !== null && r.trend !== 'steady' && (
@@ -322,7 +322,7 @@ export function RecapSheet({
             Catch-ups: {r.catchUp.done} of {r.catchUp.scheduled} made up.
           </p>
         )}
-        <p className="text-sm italic text-muted">{signoff}</p>
+        <p className="text-sm text-muted">{signoff}</p>
       </div>
     </BottomSheet>
   );

@@ -145,7 +145,7 @@ function TodaysLifts({ muscles }: { muscles: Muscle[] }) {
             >
               <span
                 aria-hidden="true"
-                className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-lg font-bold italic"
+                className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-lg font-bold"
                 style={{ background: muscleColor(r.muscle), color: MUSCLE_INK } as CSSProperties}
               >
                 {r.exercise.charAt(0)}

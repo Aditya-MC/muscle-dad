@@ -173,7 +173,7 @@ export default function PlanPage() {
                   r ? 'bg-surface' : 'bg-surface/50',
                 )}
               >
-                <span className="w-11 shrink-0 font-display text-lg font-bold italic text-muted">
+                <span className="w-11 shrink-0 font-display text-lg font-bold text-muted">
                   {day.slice(0, 3)}
                 </span>
                 <span className="min-w-0 flex-1">

@@ -61,11 +61,33 @@
   color-scheme: dark;
 }
 
+/* Headings: Eurydice when present. It's free for personal use only and may not be published,
+   so the file lives in public/fonts/local/ (git-ignored). Without it, headings fall back to
+   Google Sans Flex. */
+@font-face {
+  font-family: 'Eurydice';
+  src: url('/fonts/local/eurydice.ttf') format('truetype');
+  /* Letters and spaces only: display fonts often draw punctuation (+, ’) as blanks, so
+     everything else falls through to Google Sans Flex. */
+  unicode-range: U+0020, U+0041-005A, U+0061-007A;
+  /* One weight only: claim every weight so headings never get a fake bold. */
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
+  /* A touch heavier than the defaults; the font is variable, so any weight works. */
+  --font-weight-medium: 560;
+  --font-weight-semibold: 650;
+  --font-weight-bold: 760;
+  --font-weight-extrabold: 850;
   --font-sans:
-    'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    'Google Sans Flex Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial,
+    sans-serif;
   --font-display:
-    'Poppins', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    'Eurydice', 'Google Sans Flex Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, Arial, sans-serif;
 
   --color-bg: var(--md-bg);
   --color-surface: var(--md-surface);
@@ -113,6 +135,7 @@
     margin: 0;
     min-height: 100dvh;
     font-family: var(--font-sans);
+    font-weight: 500;
     font-size: 1rem;
     line-height: 1.45;
     overscroll-behavior-y: none;
@@ -122,10 +145,9 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 700;
-    font-style: italic;
+    font-weight: 800;
     line-height: 1.15;
-    letter-spacing: -0.01em;
+    letter-spacing: 0.005em;
   }
   button,
   a,
@@ -209,9 +231,8 @@
 }
 .hero-title {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-style: italic;
-  letter-spacing: -0.015em;
+  font-weight: 800;
+  letter-spacing: 0;
   line-height: 1.05;
 }
 

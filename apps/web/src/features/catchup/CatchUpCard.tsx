@@ -137,9 +137,7 @@ export function CatchUpCard({ bare = false }: { bare?: boolean } = {}) {
               {byDate.map(([date, items]) => (
                 <li key={date} className="rounded-lg bg-surface-2 p-4">
                   <div className="mb-3">
-                    <p className="font-display text-xl font-bold italic">
-                      {dayLabel(date, data.today)}
-                    </p>
+                    <p className="font-display text-xl font-bold">{dayLabel(date, data.today)}</p>
                     <p className="text-sm text-muted">
                       {items[0]?.restDay
                         ? 'Rest day'

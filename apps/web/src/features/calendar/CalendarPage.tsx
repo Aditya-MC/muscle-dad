@@ -488,7 +488,7 @@ function SummaryCard({ summary, label }: { summary: Summary; label: string }) {
   return (
     <section aria-label={label} className="mb-4 rounded-lg bg-surface p-4">
       <p className="flex items-baseline gap-2">
-        <span className="font-display text-3xl font-bold italic tabular">
+        <span className="font-display text-3xl font-bold tabular">
           {summary.rate === null ? '–' : `${summary.rate}%`}
         </span>
         <span className="text-sm text-muted">of planned muscles hit</span>

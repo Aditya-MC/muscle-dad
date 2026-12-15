@@ -54,7 +54,7 @@ export function SplitPicker({
               )}
             >
               <span className="flex-1">
-                <span className="block font-display text-lg font-bold italic">{p.name}</span>
+                <span className="block font-display text-lg font-bold">{p.name}</span>
                 <span className={cx('block text-sm', on ? 'opacity-85' : 'text-muted')}>
                   {p.blurb}
                 </span>

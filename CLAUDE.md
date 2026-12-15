@@ -79,7 +79,7 @@ docs/             deployment.md, offline.md, pwa-testing.md
 ## Design
 
 Red and black (branch `design/minimal-premium`), no gradients anywhere: pure black canvas,
-graphite surfaces without borders, Poppins with bold italic headings, one red (`accent`
+graphite surfaces without borders, Google Sans Flex (self-hosted, weight axis only, no italics) for text, Eurydice for headings when `apps/web/public/fonts/local/eurydice.ttf` exists (personal-use licence, so git-ignored; falls back to Google Sans Flex), one red (`accent`
 #e10600 with white ink; `accent-fg` #ff4d4f for red text on black). Muscles use the same red
 everywhere (`lib/muscleColors.ts`): solid when done, outline when pending. Status tokens stay in
 the palette (good = white, warn = grey, bad = red) and always come with a symbol or text.
